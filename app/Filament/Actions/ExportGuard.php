@@ -5,14 +5,15 @@ namespace App\Filament\Actions;
 use Filament\Actions\Exports\Models\Export;
 use Filament\Notifications\Notification;
 use Filament\Tables\Actions\ExportAction;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Kullanıcının hazırlanmakta olan bir export'u varken yenisini başlatmasını engeller.
- * Yarıda kalmış eski export'lar en fazla PENDING_MINUTES boyunca kilitler.
+ * Yalnızca işi kuyrukta duran export kilitler; en fazla PENDING_MINUTES geriye bakılır.
  */
 class ExportGuard
 {
-    public const PENDING_MINUTES = 30;
+    public const PENDING_MINUTES = 360;
 
     public static function apply(ExportAction $action): ExportAction
     {
@@ -31,10 +32,15 @@ class ExportGuard
 
     public static function hasPendingExport(): bool
     {
-        return Export::query()
+        $exportIds = Export::query()
             ->where('user_id', auth()->id())
             ->whereNull('completed_at')
             ->where('created_at', '>=', now()->subMinutes(static::PENDING_MINUTES))
-            ->exists();
+            ->pluck('id');
+
+        // İşi kuyrukta kalmamış (silinmiş veya düşmüş) export kilitlemez
+        return $exportIds->contains(fn (int $id): bool => DB::table('jobs')
+            ->where('payload', 'like', '%Exports%Models%Export%"id\\\\";i:'.$id.';%')
+            ->exists());
     }
 }

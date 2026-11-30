@@ -79,14 +79,15 @@ class ReportExportTest extends TestCase
         Queue::assertPushed(\Illuminate\Bus\ChainedBatch::class, fn ($job): bool => collect($job->jobs)->contains(fn ($inner): bool => $inner instanceof PrepareSortedCsvExport));
     }
 
-    public function test_second_export_is_blocked_while_the_first_is_still_running(): void
+    public function test_second_export_is_blocked_while_the_first_is_still_in_the_queue(): void
     {
-        Queue::fake();
+        config(['queue.default' => 'database']);
         DB::table('reports')->insert(['employee_id' => Employee::create(['emp_code' => '1', 'first_name' => 'A', 'last_name' => 'B', 'status' => 0])->id, 'external_id' => '1_20261130', 'date' => '2026-11-30', 'status' => 0]);
         $data = ['columnMap' => ['full_name' => ['isEnabled' => true, 'label' => 'Ad']]];
 
         Livewire::test(ListReports::class)->assertTableActionEnabled('export')->callTableAction('export', data: $data);
         $this->assertSame(1, Export::count());
+        $this->assertGreaterThan(0, DB::table('jobs')->count());
 
         Livewire::test(ListReports::class)->assertTableActionDisabled('export')->callTableAction('export', data: $data);
         $this->assertSame(1, Export::count());
@@ -97,10 +98,20 @@ class ReportExportTest extends TestCase
         Livewire::test(ListReports::class)->assertTableActionEnabled('export');
 
         $this->actingAs(User::firstWhere('email', 'e@example.com'));
-        Export::query()->update(['completed_at' => now()]);
+        DB::table('jobs')->delete();
         Livewire::test(ListReports::class)->assertTableActionEnabled('export');
+        $this->assertNull(Export::first()->completed_at);
+    }
 
-        Export::query()->update(['completed_at' => null, 'created_at' => now()->subMinutes(31)]);
+    public function test_finished_export_releases_the_button(): void
+    {
+        config(['queue.default' => 'database']);
+        DB::table('reports')->insert(['employee_id' => Employee::create(['emp_code' => '1', 'first_name' => 'A', 'last_name' => 'B', 'status' => 0])->id, 'external_id' => '1_20261130', 'date' => '2026-11-30', 'status' => 0]);
+
+        Livewire::test(ListReports::class)->callTableAction('export', data: ['columnMap' => ['full_name' => ['isEnabled' => true, 'label' => 'Ad']]]);
+        $this->artisan('queue:work', ['--stop-when-empty' => true]);
+
+        $this->assertNotNull(Export::first()->completed_at);
         Livewire::test(ListReports::class)->assertTableActionEnabled('export');
     }
 }
