@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'export_running' => 'Préparation…',
+    'export_already_running' => 'Votre export précédent est encore en cours.',
     'sync_employees' => 'Mettre à jour les employés',
     'sync_reports' => 'Mettre à jour les rapports',
     'sync_running' => 'Mise à jour…',

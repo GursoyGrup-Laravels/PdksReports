@@ -78,4 +78,29 @@ class ReportExportTest extends TestCase
 
         Queue::assertPushed(\Illuminate\Bus\ChainedBatch::class, fn ($job): bool => collect($job->jobs)->contains(fn ($inner): bool => $inner instanceof PrepareSortedCsvExport));
     }
+
+    public function test_second_export_is_blocked_while_the_first_is_still_running(): void
+    {
+        Queue::fake();
+        DB::table('reports')->insert(['employee_id' => Employee::create(['emp_code' => '1', 'first_name' => 'A', 'last_name' => 'B', 'status' => 0])->id, 'external_id' => '1_20261130', 'date' => '2026-11-30', 'status' => 0]);
+        $data = ['columnMap' => ['full_name' => ['isEnabled' => true, 'label' => 'Ad']]];
+
+        Livewire::test(ListReports::class)->assertTableActionEnabled('export')->callTableAction('export', data: $data);
+        $this->assertSame(1, Export::count());
+
+        Livewire::test(ListReports::class)->assertTableActionDisabled('export')->callTableAction('export', data: $data);
+        $this->assertSame(1, Export::count());
+
+        $other = User::create(['employee_id' => 0, 'name' => 'O', 'email' => 'o@example.com', 'password' => 'x', 'status' => 0, 'created_by' => 1]);
+        $other->assignRole('rapor');
+        $this->actingAs($other);
+        Livewire::test(ListReports::class)->assertTableActionEnabled('export');
+
+        $this->actingAs(User::firstWhere('email', 'e@example.com'));
+        Export::query()->update(['completed_at' => now()]);
+        Livewire::test(ListReports::class)->assertTableActionEnabled('export');
+
+        Export::query()->update(['completed_at' => null, 'created_at' => now()->subMinutes(31)]);
+        Livewire::test(ListReports::class)->assertTableActionEnabled('export');
+    }
 }
