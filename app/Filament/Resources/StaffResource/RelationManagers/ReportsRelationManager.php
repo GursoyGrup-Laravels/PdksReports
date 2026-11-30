@@ -108,6 +108,8 @@ class ReportsRelationManager extends RelationManager
             ->headerActions([
                 Tables\Actions\ExportAction::make()
                     ->exporter(\App\Filament\Exports\ReportExporter::class)
+                    ->job(\App\Jobs\PrepareSortedCsvExport::class)
+                    ->chunkSize(1000)
                     ->modifyQueryUsing(fn (Builder $query) =>
                     $query->reorder()->orderBy('date', 'asc')
                     )
