@@ -106,7 +106,7 @@ class ReportsRelationManager extends RelationManager
                     }),
             ])
             ->headerActions([
-                Tables\Actions\ExportAction::make()
+                \App\Filament\Actions\ExportGuard::apply(Tables\Actions\ExportAction::make()
                     ->exporter(\App\Filament\Exports\ReportExporter::class)
                     ->job(\App\Jobs\PrepareSortedCsvExport::class)
                     ->chunkSize(1000)
@@ -116,7 +116,7 @@ class ReportsRelationManager extends RelationManager
                     ->label(__('ui.export'))
                     ->modalHeading(__('ui.export_reports'))
                     ->icon('heroicon-o-arrow-down-tray')
-                    ->visible(fn () => auth()->user()->hasRole('super_admin') || auth()->user()->can('export_reports')),
+                    ->visible(fn () => auth()->user()->hasRole('super_admin') || auth()->user()->can('export_reports'))),
             ])
             ->actions([
                 //

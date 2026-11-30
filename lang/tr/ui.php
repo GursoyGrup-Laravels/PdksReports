@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'export_running' => 'Hazırlanıyor…',
+    'export_already_running' => 'Önceki dışa aktarımınız hâlâ hazırlanıyor, bitince bildirim gelecek.',
     'sync_employees' => 'Personelleri güncelle',
     'sync_reports' => 'Raporları güncelle',
     'sync_running' => 'Güncelleniyor…',
