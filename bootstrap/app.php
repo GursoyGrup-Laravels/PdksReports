@@ -36,6 +36,11 @@ return Application::configure(basePath: dirname(__DIR__))
                 info('Son 9 gün tamamlama başarısız oldu.');
             });
 
+        $schedule->command('exports:prune')
+            ->dailyAt('04:00')
+            ->timezone(config('app.timezone', 'UTC'))
+            ->withoutOverlapping();
+
         $schedule->command('employee:daily')
             ->everyOddHour()
             ->timezone(config('app.timezone', 'UTC'))
