@@ -53,6 +53,8 @@ class StaffExporter extends Exporter
             $body .= ' ' . $failedRows . ' veri dışa aktarılamadı.';
         }
 
+        $body .= ' '.__('ui.export_kept_until', ['date' => \App\Services\ExportRetention::expiresAt($export)->format('d.m.Y')]);
+
         return $body;
     }
 }

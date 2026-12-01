@@ -3,9 +3,11 @@
 namespace App\Providers;
 
 use App\Filament\Exports\Downloaders\PreparedXlsxDownloader;
+use App\Filament\Exports\Downloaders\RetainedCsvDownloader;
 use App\Jobs\CompleteExportWhenFilesReady;
 use App\Jobs\CreateXlsxFileOnce;
 use BezhanSalleh\FilamentLanguageSwitch\LanguageSwitch;
+use Filament\Actions\Exports\Downloaders\CsvDownloader;
 use Filament\Actions\Exports\Downloaders\XlsxDownloader;
 use Filament\Actions\Exports\Jobs\CreateXlsxFile;
 use Filament\Actions\Exports\Jobs\ExportCompletion;
@@ -25,6 +27,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(XlsxDownloader::class, PreparedXlsxDownloader::class);
+        $this->app->bind(CsvDownloader::class, RetainedCsvDownloader::class);
         $this->app->bind(ExportCompletion::class, CompleteExportWhenFilesReady::class);
         $this->app->bind(CreateXlsxFile::class, CreateXlsxFileOnce::class);
     }
