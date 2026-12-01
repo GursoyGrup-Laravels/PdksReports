@@ -72,10 +72,10 @@ class ExportRetentionTest extends TestCase
         $expired = $notifications->first(fn ($notification): bool => $notification->data['actions'] === []);
         $this->assertNotNull($expired);
         $this->assertSame(__('ui.export_expired_body', ['days' => ExportRetention::DAYS]), $expired->data['body']);
-        $this->assertSame('Dışa Aktarım Tamamlandı', $expired->data['title']);
+        $this->assertSame(__('ui.export_expired_title'), $expired->data['title']);
 
         $this->assertSame($recent->id, $notifications->keys()->first(fn (int $id): bool => $id > 0));
-        $this->assertStringContainsString('06.12.2026', $notifications[$recent->id]->data['body']);
+        $this->assertStringContainsString('6 Aralık 2026', $notifications[$recent->id]->data['body']);
 
         $this->artisan('exports:prune')->expectsOutputToContain('{"exports":0,"notifications":0}');
     }
@@ -106,6 +106,7 @@ class ExportRetentionTest extends TestCase
     {
         $export = $this->makeExport(0);
 
-        $this->assertStringContainsString('Dosya 08.12.2026 tarihine kadar saklanır.', ReportExporter::getCompletedNotificationBody($export));
+        $this->assertSame('<strong>1 kayıt</strong> · 8 Aralık 2026 tarihine kadar indirilebilir', ReportExporter::getCompletedNotificationBody($export));
+        $this->assertSame('Excel dosyanız hazır', ReportExporter::getCompletedNotificationTitle($export));
     }
 }

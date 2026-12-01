@@ -3,6 +3,7 @@
 namespace App\Filament\Exports;
 
 use App\Enums\VisitorStatusEnum;
+use App\Filament\Exports\Concerns\HasReadyNotification;
 use App\Models\VisitorCard;
 use Filament\Actions\Exports\ExportColumn;
 use Filament\Actions\Exports\Exporter;
@@ -10,6 +11,8 @@ use Filament\Actions\Exports\Models\Export;
 
 class VisitorCardExporter extends Exporter
 {
+    use HasReadyNotification;
+
     protected static ?string $model = VisitorCard::class;
 
     public static function getColumns(): array
@@ -61,29 +64,14 @@ class VisitorCardExporter extends Exporter
         return $columns;
     }
 
-//    public static function getCompletedNotificationBody(Export $export): string
-//    {
-//        $body = 'Your visitor card export has completed and ' . number_format($export->successful_rows) . ' ' . str('row')->plural($export->successful_rows) . ' exported.';
-//
-//        if ($failedRowsCount = $export->getFailedRowsCount()) {
-//            $body .= ' ' . number_format($failedRowsCount) . ' ' . str('row')->plural($failedRowsCount) . ' failed to export.';
-//        }
-//
-//        return $body;
-//    }
-    public static function getCompletedNotificationBody(Export $export): string
-    {
-        $rows = number_format($export->successful_rows);
-        $body = $rows . ' ziyaretçi kartı dışa aktarılmaya hazır.';
-
-        if ($failedRowsCount = $export->getFailedRowsCount()) {
-            $failedRows = number_format($failedRowsCount);
-            $body .= ' ' . $failedRows . ' satır dışa aktarılamadı.';
-        }
-
-        $body .= ' '.__('ui.export_kept_until', ['date' => \App\Services\ExportRetention::expiresAt($export)->format('d.m.Y')]);
-
-        return $body;
-    }
-
+    //    public static function getCompletedNotificationBody(Export $export): string
+    //    {
+    //        $body = 'Your visitor card export has completed and ' . number_format($export->successful_rows) . ' ' . str('row')->plural($export->successful_rows) . ' exported.';
+    //
+    //        if ($failedRowsCount = $export->getFailedRowsCount()) {
+    //            $body .= ' ' . number_format($failedRowsCount) . ' ' . str('row')->plural($failedRowsCount) . ' failed to export.';
+    //        }
+    //
+    //        return $body;
+    //    }
 }

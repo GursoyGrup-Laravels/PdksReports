@@ -139,7 +139,11 @@ class ReportExportTest extends TestCase
 
         $this->artisan('queue:work', ['--stop-when-empty' => true]);
         $this->assertSame(0, DB::table('jobs')->count());
-        $this->assertSame(1, auth()->user()->notifications()->count());
+        $notification = auth()->user()->notifications()->sole();
+        $this->assertSame('Excel dosyanız hazır', $notification->data['title']);
+        $this->assertStringContainsString('<strong>1 kayıt</strong>', $notification->data['body']);
+        $this->assertSame(['download_xlsx'], array_column($notification->data['actions'], 'name'));
+        $this->assertSame("Excel'i indir", $notification->data['actions'][0]['label']);
 
         ob_start();
         $this->get(route('filament.exports.download', ['export' => $export, 'format' => 'xlsx']))
