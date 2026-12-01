@@ -2,6 +2,10 @@
 
 return [
     'export_running' => 'Préparation…',
+    'export_running_xlsx' => 'Préparation Excel…',
+    'export_running_progress' => 'Préparation :percent % · :remaining',
+    'export_remaining_seconds' => 'moins d\'1 min restante',
+    'export_remaining_minutes' => '~:minutes min restantes',
     'export_already_running' => 'Votre export précédent est encore en cours.',
     'xlsx_preparing_title' => 'Préparation du fichier Excel',
     'xlsx_preparing_body' => 'Le téléchargement démarrera automatiquement depuis cette page dès que le fichier sera prêt. Vous pouvez télécharger le fichier .csv immédiatement.',

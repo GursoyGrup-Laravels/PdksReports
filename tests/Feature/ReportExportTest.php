@@ -118,37 +118,32 @@ class ReportExportTest extends TestCase
         Livewire::test(ListReports::class)->assertTableActionEnabled('export');
     }
 
-    public function test_xlsx_link_shows_a_waiting_page_until_the_queued_file_is_ready(): void
+    public function test_export_is_completed_and_notified_only_after_the_xlsx_file_is_ready(): void
     {
         config(['queue.default' => 'database']);
         DB::table('reports')->insert(['employee_id' => Employee::create(['emp_code' => '1', 'first_name' => 'A', 'last_name' => 'B', 'status' => 0])->id, 'external_id' => '1_20261130', 'date' => '2026-11-30', 'status' => 0]);
 
         Livewire::test(ListReports::class)->callTableAction('export', data: ['columnMap' => ['full_name' => ['isEnabled' => true, 'label' => 'Ad']]]);
         $export = Export::firstOrFail();
+        $xlsxPath = $export->getFileDirectory().'/'.$export->file_name.'.xlsx';
 
         while ($export->refresh()->completed_at === null) {
+            $this->assertSame(0, auth()->user()->notifications()->count());
+            $this->assertSame(ExportGuard::POLLING_INTERVAL, ExportGuard::pollingInterval());
+            Livewire::test(ListReports::class)->assertTableActionDisabled('export');
             $this->artisan('queue:work', ['--once' => true]);
         }
 
-        $xlsxPath = $export->getFileDirectory().'/'.$export->file_name.'.xlsx';
-        $this->assertFalse(Storage::disk('local')->exists($xlsxPath));
-        $this->assertTrue(ExportGuard::isQueued($export->id));
-        $jobsBefore = DB::table('jobs')->count();
-
-        $url = route('filament.exports.download', ['export' => $export, 'format' => 'xlsx']);
-        $waiting = $this->get($url);
-        $waiting->assertOk()->assertHeader('Content-Type', 'text/html; charset=UTF-8');
-        $this->assertStringContainsString(__('ui.xlsx_preparing_title'), $waiting->streamedContent());
-        $this->assertStringContainsString('http-equiv="refresh"', $waiting->streamedContent());
-        $this->assertSame($jobsBefore, DB::table('jobs')->count());
+        $this->assertTrue(Storage::disk('local')->exists($xlsxPath));
+        Livewire::test(ListReports::class)->assertTableActionEnabled('export');
 
         $this->artisan('queue:work', ['--stop-when-empty' => true]);
-        $this->assertTrue(Storage::disk('local')->exists($xlsxPath));
-        $this->assertFalse(ExportGuard::isQueued($export->id));
+        $this->assertSame(0, DB::table('jobs')->count());
+        $this->assertSame(1, auth()->user()->notifications()->count());
 
         ob_start();
-        $download = $this->get($url);
-        $download->assertOk()->assertDownload($export->file_name.'.xlsx');
+        $this->get(route('filament.exports.download', ['export' => $export, 'format' => 'xlsx']))
+            ->assertOk()->assertDownload($export->file_name.'.xlsx');
     }
 
     public function test_xlsx_missing_without_a_queued_job_is_queued_once(): void
@@ -166,5 +161,26 @@ class ReportExportTest extends TestCase
         $this->get($url)->assertOk();
 
         Queue::assertPushed(CreateXlsxFile::class, 1);
+    }
+
+    public function test_running_export_shows_live_progress_and_remaining_time(): void
+    {
+        $export = new Export(['file_name' => 'export-1-reports', 'file_disk' => 'local', 'exporter' => ReportExporter::class, 'processed_rows' => 0, 'total_rows' => 1000, 'successful_rows' => 0]);
+        $export->user()->associate(auth()->user());
+        $export->save();
+        $export->forceFill(['created_at' => now()->subMinutes(2)])->save();
+
+        $this->assertSame(__('ui.export_running'), ExportGuard::progressLabel($export));
+
+        $export->processed_rows = 250;
+        $this->assertSame('Hazırlanıyor %25 · ~6 dk kaldı', ExportGuard::progressLabel($export));
+
+        $export->processed_rows = 990;
+        $this->assertSame('Hazırlanıyor %99 · 1 dakikadan az kaldı', ExportGuard::progressLabel($export));
+
+        $export->processed_rows = 1000;
+        $this->assertSame(__('ui.export_running_xlsx'), ExportGuard::progressLabel($export));
+        $this->assertNull(ExportGuard::progressLabel(null));
+        $this->assertNull(ExportGuard::pollingInterval());
     }
 }

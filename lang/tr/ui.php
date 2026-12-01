@@ -2,6 +2,10 @@
 
 return [
     'export_running' => 'Hazırlanıyor…',
+    'export_running_xlsx' => 'Excel hazırlanıyor…',
+    'export_running_progress' => 'Hazırlanıyor %:percent · :remaining',
+    'export_remaining_seconds' => '1 dakikadan az kaldı',
+    'export_remaining_minutes' => '~:minutes dk kaldı',
     'export_already_running' => 'Önceki dışa aktarımınız hâlâ hazırlanıyor, bitince bildirim gelecek.',
     'xlsx_preparing_title' => 'Excel dosyası hazırlanıyor',
     'xlsx_preparing_body' => 'Dosya hazır olduğunda indirme bu sayfadan kendiliğinden başlayacak. Sayfayı kapatmayın; bu sırada .csv dosyasını hemen indirebilirsiniz.',
