@@ -93,6 +93,7 @@ class ExportRetention
                     $notification->forceFill(['data' => [
                         ...$notification->data,
                         'actions' => [],
+                        'title' => __('ui.export_expired_title'),
                         'body' => __('ui.export_expired_body', ['days' => static::DAYS]),
                         'icon' => 'heroicon-o-archive-box-x-mark',
                         'iconColor' => 'gray',

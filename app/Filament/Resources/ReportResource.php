@@ -208,6 +208,7 @@ class ReportResource extends Resource
             ])
             ->headerActions([
                 \App\Filament\Actions\ExportGuard::apply(Tables\Actions\ExportAction::make()
+                    ->formats([\Filament\Actions\Exports\Enums\ExportFormat::Xlsx])
                     ->exporter(\App\Filament\Exports\ReportExporter::class)
                     ->job(\App\Jobs\PrepareSortedCsvExport::class)
                     ->chunkSize(1000)

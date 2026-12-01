@@ -2,13 +2,15 @@
 
 namespace App\Filament\Exports;
 
+use App\Filament\Exports\Concerns\HasReadyNotification;
 use App\Models\Staff;
 use Filament\Actions\Exports\ExportColumn;
 use Filament\Actions\Exports\Exporter;
-use Filament\Actions\Exports\Models\Export;
 
 class StaffExporter extends Exporter
 {
+    use HasReadyNotification;
+
     protected static ?string $model = Staff::class;
 
     public static function getColumns(): array
@@ -41,20 +43,5 @@ class StaffExporter extends Exporter
         }
 
         return $columns;
-    }
-
-    public static function getCompletedNotificationBody(Export $export): string
-    {
-        $rows = number_format($export->successful_rows);
-        $body = $rows . ' veri dışa aktarılmaya hazır.';
-
-        if ($failedRowsCount = $export->getFailedRowsCount()) {
-            $failedRows = number_format($failedRowsCount);
-            $body .= ' ' . $failedRows . ' veri dışa aktarılamadı.';
-        }
-
-        $body .= ' '.__('ui.export_kept_until', ['date' => \App\Services\ExportRetention::expiresAt($export)->format('d.m.Y')]);
-
-        return $body;
     }
 }

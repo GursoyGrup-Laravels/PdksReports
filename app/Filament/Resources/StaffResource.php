@@ -187,6 +187,7 @@ class StaffResource extends Resource
             ])
             ->headerActions([
                 \App\Filament\Actions\ExportGuard::apply(Tables\Actions\ExportAction::make()
+                    ->formats([\Filament\Actions\Exports\Enums\ExportFormat::Xlsx])
                     ->exporter(\App\Filament\Exports\StaffExporter::class)
                     ->label(__('ui.export'))
                     ->modalHeading(__('ui.export_staff_reports'))
