@@ -3,6 +3,8 @@
 return [
     'export_running' => 'Hazırlanıyor…',
     'export_already_running' => 'Önceki dışa aktarımınız hâlâ hazırlanıyor, bitince bildirim gelecek.',
+    'xlsx_preparing_title' => 'Excel dosyası hazırlanıyor',
+    'xlsx_preparing_body' => 'Dosya hazır olduğunda indirme bu sayfadan kendiliğinden başlayacak. Sayfayı kapatmayın; bu sırada .csv dosyasını hemen indirebilirsiniz.',
     'sync_employees' => 'Personelleri güncelle',
     'sync_reports' => 'Raporları güncelle',
     'sync_running' => 'Güncelleniyor…',
@@ -345,7 +347,6 @@ return [
     'profile' => 'Profil',
     'edit_profile' => 'Profilini Düzenle',
     'visitor_card_overview' => 'Ziyaretçi Kartı',
-
 
     'report' => 'Rapor',
     'reports' => 'Raporlar',

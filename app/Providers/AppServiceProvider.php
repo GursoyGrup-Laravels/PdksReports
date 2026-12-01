@@ -2,14 +2,16 @@
 
 namespace App\Providers;
 
+use App\Filament\Exports\Downloaders\PreparedXlsxDownloader;
+use BezhanSalleh\FilamentLanguageSwitch\LanguageSwitch;
+use Filament\Actions\Exports\Downloaders\XlsxDownloader;
+use Filament\Infolists\Infolist;
 use Filament\Support\Facades\FilamentView;
+use Filament\Tables\Table;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\URL;
-use Illuminate\Support\ServiceProvider;
-use BezhanSalleh\FilamentLanguageSwitch\LanguageSwitch;
-use Filament\Infolists\Infolist;
-use Filament\Tables\Table;
 use Illuminate\Support\Number;
+use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -18,7 +20,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(XlsxDownloader::class, PreparedXlsxDownloader::class);
     }
 
     /**
@@ -26,10 +28,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-//        LanguageSwitch::configureUsing(function (LanguageSwitch $switch) {
-//            $switch
-//                ->locales(['fr', 'ar']); // also accepts a closure
-//        });
+        //        LanguageSwitch::configureUsing(function (LanguageSwitch $switch) {
+        //            $switch
+        //                ->locales(['fr', 'ar']); // also accepts a closure
+        //        });
 
         Table::$defaultDateTimeDisplayFormat = 'd.m.Y H:i';
         Table::$defaultDateDisplayFormat = 'd.m.Y';

@@ -39,8 +39,19 @@ class ExportGuard
             ->pluck('id');
 
         // İşi kuyrukta kalmamış (silinmiş veya düşmüş) export kilitlemez
-        return $exportIds->contains(fn (int $id): bool => DB::table('jobs')
-            ->where('payload', 'like', '%Exports%Models%Export%"id\\\\";i:'.$id.';%')
-            ->exists());
+        return $exportIds->contains(fn (int $id): bool => static::isQueued($id));
+    }
+
+    /**
+     * Export'a ait (zincirdeki sonraki işler dahil) kuyrukta bekleyen bir iş var mı.
+     */
+    public static function isQueued(int $exportId): bool
+    {
+        $patterns = collect([1, 3])->map(fn (int $slashes): string => '%Exports%Models%Export%'
+            .str_replace('\\', '\\\\', '"id'.str_repeat('\\', $slashes).'";i:'.$exportId.';').'%');
+
+        return DB::table('jobs')
+            ->where(fn ($query) => $patterns->each(fn (string $pattern) => $query->orWhere('payload', 'like', $pattern)))
+            ->exists();
     }
 }

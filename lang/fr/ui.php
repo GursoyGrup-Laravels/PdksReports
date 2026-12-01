@@ -3,6 +3,8 @@
 return [
     'export_running' => 'Préparation…',
     'export_already_running' => 'Votre export précédent est encore en cours.',
+    'xlsx_preparing_title' => 'Préparation du fichier Excel',
+    'xlsx_preparing_body' => 'Le téléchargement démarrera automatiquement depuis cette page dès que le fichier sera prêt. Vous pouvez télécharger le fichier .csv immédiatement.',
     'sync_employees' => 'Mettre à jour les employés',
     'sync_reports' => 'Mettre à jour les rapports',
     'sync_running' => 'Mise à jour…',

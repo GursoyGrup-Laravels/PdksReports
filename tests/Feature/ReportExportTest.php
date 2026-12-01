@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Actions\ExportGuard;
+use App\Filament\Exports\ReportExporter;
 use App\Filament\Resources\ReportResource\Pages\ListReports;
 use App\Jobs\PrepareSortedCsvExport;
 use App\Models\Employee;
 use App\Models\User;
+use Filament\Actions\Exports\Jobs\CreateXlsxFile;
 use Filament\Actions\Exports\Models\Export;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -113,5 +116,55 @@ class ReportExportTest extends TestCase
 
         $this->assertNotNull(Export::first()->completed_at);
         Livewire::test(ListReports::class)->assertTableActionEnabled('export');
+    }
+
+    public function test_xlsx_link_shows_a_waiting_page_until_the_queued_file_is_ready(): void
+    {
+        config(['queue.default' => 'database']);
+        DB::table('reports')->insert(['employee_id' => Employee::create(['emp_code' => '1', 'first_name' => 'A', 'last_name' => 'B', 'status' => 0])->id, 'external_id' => '1_20261130', 'date' => '2026-11-30', 'status' => 0]);
+
+        Livewire::test(ListReports::class)->callTableAction('export', data: ['columnMap' => ['full_name' => ['isEnabled' => true, 'label' => 'Ad']]]);
+        $export = Export::firstOrFail();
+
+        while ($export->refresh()->completed_at === null) {
+            $this->artisan('queue:work', ['--once' => true]);
+        }
+
+        $xlsxPath = $export->getFileDirectory().'/'.$export->file_name.'.xlsx';
+        $this->assertFalse(Storage::disk('local')->exists($xlsxPath));
+        $this->assertTrue(ExportGuard::isQueued($export->id));
+        $jobsBefore = DB::table('jobs')->count();
+
+        $url = route('filament.exports.download', ['export' => $export, 'format' => 'xlsx']);
+        $waiting = $this->get($url);
+        $waiting->assertOk()->assertHeader('Content-Type', 'text/html; charset=UTF-8');
+        $this->assertStringContainsString(__('ui.xlsx_preparing_title'), $waiting->streamedContent());
+        $this->assertStringContainsString('http-equiv="refresh"', $waiting->streamedContent());
+        $this->assertSame($jobsBefore, DB::table('jobs')->count());
+
+        $this->artisan('queue:work', ['--stop-when-empty' => true]);
+        $this->assertTrue(Storage::disk('local')->exists($xlsxPath));
+        $this->assertFalse(ExportGuard::isQueued($export->id));
+
+        ob_start();
+        $download = $this->get($url);
+        $download->assertOk()->assertDownload($export->file_name.'.xlsx');
+    }
+
+    public function test_xlsx_missing_without_a_queued_job_is_queued_once(): void
+    {
+        Storage::disk('local')->put('filament_exports/1/0000000000000001.csv', "A\n");
+        $export = new Export(['file_name' => 'export-1-reports', 'file_disk' => 'local', 'exporter' => ReportExporter::class, 'processed_rows' => 1, 'total_rows' => 1, 'successful_rows' => 1]);
+        $export->user()->associate(auth()->user());
+        $export->id = 1;
+        $export->completed_at = now();
+        $export->save();
+        Queue::fake();
+
+        $url = route('filament.exports.download', ['export' => $export, 'format' => 'xlsx']);
+        $this->assertStringContainsString(__('ui.xlsx_preparing_title'), $this->get($url)->assertOk()->streamedContent());
+        $this->get($url)->assertOk();
+
+        Queue::assertPushed(CreateXlsxFile::class, 1);
     }
 }
