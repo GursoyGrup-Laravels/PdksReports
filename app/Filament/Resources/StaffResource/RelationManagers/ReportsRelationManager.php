@@ -46,6 +46,7 @@ class ReportsRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table
+            ->poll(fn (): ?string => \App\Filament\Actions\ExportGuard::pollingInterval())
             ->defaultSort('date', 'desc')
             ->paginated([5, 10, 25, 50])
             ->columns([
