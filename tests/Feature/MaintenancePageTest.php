@@ -14,7 +14,8 @@ class MaintenancePageTest extends TestCase
         $this->view('errors.503')
             ->assertSee(__('ui.maintenance_title'))
             ->assertSee(__('ui.maintenance_body'))
-            ->assertSee(__('ui.gursoy_group'))
+            ->assertSee(__('ui.maintenance_tagline'))
+            ->assertSee('data:image/png;base64,', false)
             ->assertSee('http-equiv="refresh"', false);
     }
 

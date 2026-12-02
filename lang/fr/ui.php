@@ -212,7 +212,9 @@ return [
     'page' => 'Page',
     'on' => 'sur',
     'maintenance_badge' => 'Maintenance planifiée',
-    'maintenance_title' => 'Une courte maintenance est en cours',
-    'maintenance_body' => 'PDKS Rapor migre vers une infrastructure plus rapide et plus sûre. Vos données sont en sécurité, nous serons de retour dans quelques minutes.',
-    'maintenance_hint' => 'Cette page se recharge automatiquement, vous n\'avez rien à faire.',
+    'maintenance_title' => 'Nous améliorons notre système pour vous',
+    'maintenance_body' => 'Une maintenance planifiée est en cours sur PDKS Rapor. Vos données sont en sécurité ; nous serons de retour très bientôt.',
+    'maintenance_hint' => 'Cette page se recharge automatiquement, aucune action n\'est requise.',
+    'maintenance_tagline' => 'De la tradition à l\'avenir',
+    'maintenance_support' => 'Pour toute urgence, contactez le service informatique.',
 ];
