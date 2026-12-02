@@ -211,4 +211,8 @@ return [
     'patient_norm' => 'Norme du patient',
     'page' => 'Page',
     'on' => 'sur',
+    'maintenance_badge' => 'Maintenance planifiée',
+    'maintenance_title' => 'Une courte maintenance est en cours',
+    'maintenance_body' => 'PDKS Rapor migre vers une infrastructure plus rapide et plus sûre. Vos données sont en sécurité, nous serons de retour dans quelques minutes.',
+    'maintenance_hint' => 'Cette page se recharge automatiquement, vous n\'avez rien à faire.',
 ];

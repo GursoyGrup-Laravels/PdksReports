@@ -438,4 +438,8 @@ return [
     'gursoy_group' => 'Gürsoy Grup',
     'undefined' => 'Tanımsız',
     'email_helper' => 'Kullanıcıya e-posta gönderilecektir. Lütfen geçerli bir e-posta adresi girdiğinizden emin olun.',
+    'maintenance_badge' => 'Planlı bakım',
+    'maintenance_title' => 'Kısa bir bakım çalışması yapıyoruz',
+    'maintenance_body' => 'PDKS Rapor daha hızlı ve güvenli bir altyapıya taşınıyor. Verileriniz güvende, birkaç dakika içinde yeniden hizmetinizdeyiz.',
+    'maintenance_hint' => 'Bu sayfa kendini otomatik olarak yeniler, bir şey yapmanıza gerek yok.',
 ];
