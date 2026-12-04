@@ -447,4 +447,6 @@ return [
     'authorization' => 'Yetki',
     'authorized_departments_count' => 'Yetkili Departmanlar (:count)',
     'no_authorized_departments' => 'Departman tanımlanmamış',
+    'show_tc_no' => 'TC numarasını göster',
+    'hide_tc_no' => 'TC numarasını gizle',
 ];

@@ -132,6 +132,7 @@ class StaffResource extends Resource
                 Tables\Columns\TextColumn::make('employee.tc_no')
                     ->visible(fn () => auth()->user()->hasRole('super_admin') || auth()->user()->can('view_tc_no'))
                     ->label(__('ui.tc_no'))
+                    ->formatStateUsing(fn (?string $state) => \App\Models\Employee::revealableTcNo($state))
                     ->searchable()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),

@@ -30,6 +30,7 @@ class ViewStaff extends ViewRecord
                                 Infolists\Components\TextEntry::make('employee.tc_no')
                                     ->visible(fn () => auth()->user()->hasRole('super_admin') || auth()->user()->can('view_tc_no'))
                                     ->label(__('ui.tc_no'))
+                                    ->formatStateUsing(fn (?string $state) => \App\Models\Employee::revealableTcNo($state))
                                     ->icon('heroicon-o-identification')
                                     ->copyable()
                                     ->copyMessage(__('ui.copied_to_clipboard'))

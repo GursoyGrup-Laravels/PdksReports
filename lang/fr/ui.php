@@ -220,4 +220,6 @@ return [
     'authorization' => 'Autorisation',
     'authorized_departments_count' => 'Départements autorisés (:count)',
     'no_authorized_departments' => 'Aucun département défini',
+    'show_tc_no' => 'Afficher le numéro TC',
+    'hide_tc_no' => 'Masquer le numéro TC',
 ];
