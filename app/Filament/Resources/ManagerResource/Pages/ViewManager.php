@@ -95,6 +95,7 @@ class ViewManager extends ViewRecord
                                 Infolists\Components\TextEntry::make('employee.tc_no')
                                     ->visible(fn () => auth()->user()->hasRole('super_admin') || auth()->user()->can('view_tc_no'))
                                     ->label(__('ui.tc_no'))
+                                    ->formatStateUsing(fn (?string $state) => \App\Models\Employee::revealableTcNo($state))
                                     ->icon('heroicon-o-identification')
                                     ->copyable()
                                     ->copyMessage(__('ui.copied_to_clipboard'))
@@ -124,6 +125,20 @@ class ViewManager extends ViewRecord
                                     ->badge()
                                     ->placeholder('-'),
                             ])->columns(3),
+                        Infolists\Components\Fieldset::make(__('ui.authorization'))
+                            ->schema([
+                                Infolists\Components\TextEntry::make('type')
+                                    ->label(__('ui.type'))
+                                    ->badge(),
+                                Infolists\Components\TextEntry::make('departments.name')
+                                    ->label(fn ($record): string => __('ui.authorized_departments_count', ['count' => $record->departments->count()]))
+                                    ->badge()
+                                    ->color('gray')
+                                    ->icon('heroicon-o-building-office')
+                                    ->placeholder(__('ui.no_authorized_departments'))
+                                    ->columnSpan(2),
+                            ])->columns(3)
+                            ->visible(fn ($record): bool => $record->type === \App\Enums\ManagerTypeEnum::HR || $record->departments->isNotEmpty()),
                         Infolists\Components\Fieldset::make(__('ui.record_info'))
                             ->schema([
                                 Infolists\Components\TextEntry::make('createdBy.name')

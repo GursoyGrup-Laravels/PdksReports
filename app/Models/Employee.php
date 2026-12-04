@@ -7,6 +7,7 @@ use App\Enums\ManagerStatusEnum;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\HtmlString;
 
 class Employee extends Model
 {
@@ -42,6 +43,38 @@ class Employee extends Model
     }
 
     // Accessor for full name
+    /**
+     * TC numarasını ilk 3 ve son 3 hanesi görünecek şekilde maskeler.
+     */
+    public static function maskTcNo(?string $tcNo): ?string
+    {
+        $tcNo = trim((string) $tcNo);
+
+        if ($tcNo === '') {
+            return null;
+        }
+
+        if (mb_strlen($tcNo) <= 6) {
+            return str_repeat('*', mb_strlen($tcNo));
+        }
+
+        return mb_substr($tcNo, 0, 3).str_repeat('*', mb_strlen($tcNo) - 6).mb_substr($tcNo, -3);
+    }
+
+    /**
+     * Yetkili kullanıcıya varsayılan olarak maskeli, göz düğmesiyle açılabilen TC gösterimi.
+     */
+    public static function revealableTcNo(?string $tcNo): ?HtmlString
+    {
+        $masked = self::maskTcNo($tcNo);
+
+        if ($masked === null) {
+            return null;
+        }
+
+        return new HtmlString(view('filament.components.tc-no', ['tcNo' => trim((string) $tcNo), 'masked' => $masked])->render());
+    }
+
     public function getFullNameAttribute(): string
     {
         return trim("{$this->first_name} {$this->last_name}");

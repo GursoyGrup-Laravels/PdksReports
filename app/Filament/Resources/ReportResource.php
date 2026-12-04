@@ -106,6 +106,7 @@ class ReportResource extends Resource
                 Tables\Columns\TextColumn::make('employee.tc_no')
                     ->visible(fn ($record) => auth()->user()->hasRole('super_admin') || auth()->user()->can('view_tc_no'))
                     ->label(__('ui.tc_no'))
+                    ->formatStateUsing(fn (?string $state) => \App\Models\Employee::revealableTcNo($state))
                     ->searchable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('full_name')
