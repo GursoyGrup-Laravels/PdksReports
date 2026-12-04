@@ -141,6 +141,17 @@ class HrDepartmentAccessTest extends TestCase
             ->assertSee(__('ui.no_authorized_departments'));
     }
 
+    public function test_view_page_sorts_departments_in_turkish_order(): void
+    {
+        $ids = collect(['ZİRVE', 'İDARİ', 'ÇAMLICA', 'BEŞTEPE', 'CADDE'])
+            ->map(fn (string $name, int $i): int => Department::create(['source_id' => 900 + $i, 'name' => $name])->id);
+        $this->hrRecord->departments()->sync($ids->all());
+        $this->actingAs($this->admin);
+
+        Livewire::test(ViewManager::class, ['record' => $this->hrRecord->getRouteKey()])
+            ->assertSeeInOrder(['BEŞTEPE', 'CADDE', 'ÇAMLICA', 'İDARİ', 'ZİRVE']);
+    }
+
     public function test_view_page_hides_department_section_for_plain_managers(): void
     {
         $manager = Manager::create(['employee_id' => $this->people['b2']->id, 'status' => 0, 'created_by' => 1]);
