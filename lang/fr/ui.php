@@ -217,4 +217,7 @@ return [
     'maintenance_hint' => 'Cette page se recharge automatiquement, aucune action n\'est requise.',
     'maintenance_tagline' => 'De la tradition à l\'avenir',
     'maintenance_support' => 'Pour toute urgence, contactez le service informatique.',
+    'authorization' => 'Autorisation',
+    'authorized_departments_count' => 'Départements autorisés (:count)',
+    'no_authorized_departments' => 'Aucun département défini',
 ];

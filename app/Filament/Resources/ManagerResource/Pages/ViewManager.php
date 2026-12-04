@@ -124,6 +124,20 @@ class ViewManager extends ViewRecord
                                     ->badge()
                                     ->placeholder('-'),
                             ])->columns(3),
+                        Infolists\Components\Fieldset::make(__('ui.authorization'))
+                            ->schema([
+                                Infolists\Components\TextEntry::make('type')
+                                    ->label(__('ui.type'))
+                                    ->badge(),
+                                Infolists\Components\TextEntry::make('departments.name')
+                                    ->label(fn ($record): string => __('ui.authorized_departments_count', ['count' => $record->departments->count()]))
+                                    ->badge()
+                                    ->color('gray')
+                                    ->icon('heroicon-o-building-office')
+                                    ->placeholder(__('ui.no_authorized_departments'))
+                                    ->columnSpan(2),
+                            ])->columns(3)
+                            ->visible(fn ($record): bool => $record->type === \App\Enums\ManagerTypeEnum::HR || $record->departments->isNotEmpty()),
                         Infolists\Components\Fieldset::make(__('ui.record_info'))
                             ->schema([
                                 Infolists\Components\TextEntry::make('createdBy.name')

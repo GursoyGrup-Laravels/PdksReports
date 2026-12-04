@@ -444,4 +444,7 @@ return [
     'maintenance_hint' => 'Bu sayfa kendini otomatik olarak yeniler, herhangi bir işlem yapmanıza gerek yok.',
     'maintenance_tagline' => 'Gelenekten Geleceğe',
     'maintenance_support' => 'Acil bir ihtiyacınız varsa Bilgi İşlem ile iletişime geçebilirsiniz.',
+    'authorization' => 'Yetki',
+    'authorized_departments_count' => 'Yetkili Departmanlar (:count)',
+    'no_authorized_departments' => 'Departman tanımlanmamış',
 ];

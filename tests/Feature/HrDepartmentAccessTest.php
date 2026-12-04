@@ -125,6 +125,32 @@ class HrDepartmentAccessTest extends TestCase
         $this->assertNotContains('b1', $this->visibleEmployees($this->hr));
     }
 
+    public function test_view_page_lists_the_hr_departments(): void
+    {
+        $this->hrRecord->departments()->sync([$this->a->id, $this->b->id]);
+        $this->actingAs($this->admin);
+
+        Livewire::test(ViewManager::class, ['record' => $this->hrRecord->getRouteKey()])
+            ->assertSee(__('ui.authorized_departments_count', ['count' => 2]))
+            ->assertSee('A')
+            ->assertSee('B');
+
+        $this->hrRecord->departments()->sync([]);
+
+        Livewire::test(ViewManager::class, ['record' => $this->hrRecord->getRouteKey()])
+            ->assertSee(__('ui.no_authorized_departments'));
+    }
+
+    public function test_view_page_hides_department_section_for_plain_managers(): void
+    {
+        $manager = Manager::create(['employee_id' => $this->people['b2']->id, 'status' => 0, 'created_by' => 1]);
+        $this->actingAs($this->admin);
+
+        Livewire::test(ViewManager::class, ['record' => $manager->getRouteKey()])
+            ->assertDontSee(__('ui.no_authorized_departments'))
+            ->assertDontSee(__('ui.authorized_departments_count', ['count' => 0]));
+    }
+
     public function test_manager_access_is_unchanged(): void
     {
         $manager = Manager::create(['employee_id' => $this->people['b2']->id, 'status' => 0, 'created_by' => 1]);
