@@ -125,13 +125,18 @@ class ViewManager extends ViewRecord
                                     ->badge()
                                     ->placeholder('-'),
                             ])->columns(3),
-                        Infolists\Components\Fieldset::make(__('ui.authorization'))
+                        Infolists\Components\Section::make(__('ui.authorization'))
+                            ->description(fn ($record): string => $record->type->getLabel().' · '.__('ui.authorized_departments_count', ['count' => $record->departments->count()]))
+                            ->icon('heroicon-o-shield-check')
+                            ->collapsible()
+                            ->collapsed()
                             ->schema([
                                 Infolists\Components\TextEntry::make('type')
                                     ->label(__('ui.type'))
                                     ->badge(),
-                                Infolists\Components\TextEntry::make('departments.name')
+                                Infolists\Components\TextEntry::make('department_names')
                                     ->label(fn ($record): string => __('ui.authorized_departments_count', ['count' => $record->departments->count()]))
+                                    ->state(fn ($record): array => $record->departments->map->display_name->sort((new \Collator('tr_TR'))->compare(...))->values()->all())
                                     ->badge()
                                     ->color('gray')
                                     ->icon('heroicon-o-building-office')
