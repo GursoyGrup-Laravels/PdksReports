@@ -9,6 +9,7 @@ use App\Filament\Resources\StaffResource\RelationManagers;
 use App\Models\Manager;
 use App\Models\Scopes\AuthorizedStaffScope;
 use App\Models\Staff;
+use App\Models\Scopes\TurkishSearch;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -103,7 +104,7 @@ class StaffResource extends Resource
                 Tables\Columns\TextColumn::make('manager.user.name')
                     ->visible(fn () => auth()->user()->hasRole('super_admin') || auth()->user()->can('view_all_managers'))
                     ->label(__('ui.manager'))
-                    ->searchable()
+                    ->searchable(query: TurkishSearch::in('manager.user.name'))
                     ->sortable(),
                 Tables\Columns\TextColumn::make('employee.full_name')
                     ->label(__('ui.staff'))
@@ -115,11 +116,7 @@ class StaffResource extends Resource
                             $direction
                         )
                     )
-                    ->searchable(query: fn ($query, $search) =>
-                        $query->whereHas('employee', fn ($q) =>
-                        $q->whereRaw("CONCAT(first_name, ' ', last_name) LIKE ?", ["%{$search}%"])
-                        )
-                    ),
+                    ->searchable(query: TurkishSearch::in('employee.first_name', 'employee.last_name')),
                 Tables\Columns\TextColumn::make('employee.status')
                     ->label(__('ui.status'))
                     ->badge(),
@@ -136,16 +133,16 @@ class StaffResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('employee.latestReport.department_name')
                     ->label(__('ui.department'))
-                    ->searchable()
+                    ->searchable(query: TurkishSearch::in('employee.latestReport.department_name'))
                     ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('employee.latestReport.position_name')
                     ->label(__('ui.position'))
-                    ->searchable()
+                    ->searchable(query: TurkishSearch::in('employee.latestReport.position_name'))
                     ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('createdBy.name')
                     ->visible(fn () => auth()->user()->hasRole('super_admin'))
                     ->label(__('ui.created_by'))
-                    ->searchable()
+                    ->searchable(query: TurkishSearch::in('createdBy.name'))
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('created_at')
@@ -154,7 +151,7 @@ class StaffResource extends Resource
                     ->sortable(),
                 Tables\Columns\TextColumn::make('updatedBy.name')
                     ->label(__('ui.updated_by'))
-                    ->searchable()
+                    ->searchable(query: TurkishSearch::in('updatedBy.name'))
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('updated_at')

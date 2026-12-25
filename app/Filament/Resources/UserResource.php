@@ -12,6 +12,7 @@ use App\Models\Report;
 use App\Models\Scopes\AuthorizedUserScope;
 use App\Models\Scopes\UserAccess;
 use App\Models\User;
+use App\Models\Scopes\TurkishSearch;
 use Filament\Forms;
 use Filament\Forms\Components\Fieldset;
 use Filament\Forms\Form;
@@ -275,7 +276,7 @@ class UserResource extends Resource
                 Tables\Columns\TextColumn::make('name')
                     ->label(__('ui.name'))
                     ->weight(FontWeight::SemiBold)
-                    ->searchable(),
+                    ->searchable(query: TurkishSearch::in('name')),
                 Tables\Columns\TextColumn::make('phone')
                     ->label(__('ui.phone'))
                     ->searchable(),
@@ -305,7 +306,7 @@ class UserResource extends Resource
                 Tables\Columns\TextColumn::make('createdBy.name')
                     ->visible(fn () => auth()->user()->hasRole('super_admin'))
                     ->label(__('ui.created_by'))
-                    ->searchable()
+                    ->searchable(query: TurkishSearch::in('createdBy.name'))
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('created_at')
@@ -316,7 +317,7 @@ class UserResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('updatedBy.name')
                     ->label(__('ui.updated_by'))
-                    ->searchable()
+                    ->searchable(query: TurkishSearch::in('updatedBy.name'))
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('updated_at')

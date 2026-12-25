@@ -8,6 +8,7 @@ use App\Models\Employee;
 use App\Models\Report;
 use App\Models\Scopes\AuthorizedEmployeeScope;
 use App\Models\Scopes\UserAccess;
+use App\Models\Scopes\TurkishSearch;
 use Filament\Forms;
 use Filament\Forms\Components\Fieldset;
 use Filament\Forms\Form;
@@ -137,24 +138,19 @@ class StaffsRelationManager extends RelationManager
                 Tables\Columns\TextColumn::make('employee.full_name')
                     ->label(__('ui.staff'))
                     ->weight(FontWeight::SemiBold)
-                    ->searchable(query: function (Builder $query, string $search): Builder {
-                        return $query->whereHas('employee', function (Builder $query) use ($search) {
-                            $query->where('first_name', 'like', "%{$search}%")
-                                ->orWhere('last_name', 'like', "%{$search}%");
-                        });
-                    }),
+                    ->searchable(query: TurkishSearch::in('employee.first_name', 'employee.last_name')),
                 Tables\Columns\TextColumn::make('employee.latestReport.department_name')
                     ->label(__('ui.department'))
-                    ->searchable()
+                    ->searchable(query: TurkishSearch::in('employee.latestReport.department_name'))
                     ->placeholder('-'),
                 Tables\Columns\TextColumn::make('employee.latestReport.position_name')
                     ->label(__('ui.position'))
-                    ->searchable()
+                    ->searchable(query: TurkishSearch::in('employee.latestReport.position_name'))
                     ->placeholder('-'),
                 Tables\Columns\TextColumn::make('createdBy.name')
                     ->visible(fn () => auth()->user()->hasRole('super_admin'))
                     ->label(__('ui.created_by'))
-                    ->searchable()
+                    ->searchable(query: TurkishSearch::in('createdBy.name'))
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('created_at')
@@ -162,7 +158,7 @@ class StaffsRelationManager extends RelationManager
                     ->dateTime(),
                 Tables\Columns\TextColumn::make('updatedBy.name')
                     ->label(__('ui.updated_by'))
-                    ->searchable()
+                    ->searchable(query: TurkishSearch::in('updatedBy.name'))
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('updated_at')

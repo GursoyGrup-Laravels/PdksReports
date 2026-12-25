@@ -11,6 +11,7 @@ use App\Models\Report;
 use App\Models\Scopes\AuthorizedReportScope;
 use App\Models\Staff;
 use Carbon\Carbon;
+use App\Models\Scopes\TurkishSearch;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -107,26 +108,26 @@ class ReportResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('emp_code')
                     ->label(__('ui.emp_code'))
-                    ->searchable(query: fn (Builder $query, string $search): Builder => $query->where('external_id', 'like', addcslashes($search, '\\%_') . '%'))
+                    ->searchable(query: TurkishSearch::whenNumeric(fn (Builder $query, string $search): Builder => $query->where('external_id', 'like', addcslashes($search, '\\%_') . '%')))
                     ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('employee.tc_no')
                     ->visible(fn ($record) => auth()->user()->hasRole('super_admin') || auth()->user()->can('view_tc_no'))
                     ->label(__('ui.tc_no'))
                     ->formatStateUsing(fn (?string $state) => \App\Models\Employee::revealableTcNo($state))
-                    ->searchable()
+                    ->searchable(query: TurkishSearch::whenNumeric(fn (Builder $query, string $search): Builder => $query->whereRelation('employee', 'tc_no', 'like', '%' . addcslashes($search, '\\%_') . '%')))
                     ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('full_name')
                     ->label(__('ui.full_name'))
                     ->weight(FontWeight::SemiBold)
                     ->description(fn ($record): ?string => implode(' · ', array_filter([$record->department_name, $record->position_name])) ?: null)
-                    ->searchable(),
+                    ->searchable(query: TurkishSearch::in('full_name')),
                 Tables\Columns\TextColumn::make('department_name')
                     ->label(__('ui.department'))
-                    ->searchable()
+                    ->searchable(query: TurkishSearch::in('department_name'))
                     ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('position_name')
                     ->label(__('ui.position'))
-                    ->searchable()
+                    ->searchable(query: TurkishSearch::in('position_name'))
                     ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('date')
                     ->label(__('ui.date'))
@@ -153,20 +154,14 @@ class ReportResource extends Resource
             ->filters([
                 Tables\Filters\Filter::make('today')
                     ->label(__('ui.today'))
-                    ->query(fn (Builder $query): Builder => $query->whereDate('date', today()))
+                    ->query(fn (Builder $query): Builder => $query->where('date', '>=', today())->where('date', '<', today()->addDay()))
                     ->default(),
                 Tables\Filters\SelectFilter::make('department_name')
                     ->label(__('ui.department'))
                     ->multiple()
                     ->preload()
                     ->searchable()
-                    ->options(fn () => AuthorizedReportScope::apply(Report::query(), auth()->user())
-                        ->whereNotNull('department_name')
-                        ->distinct()
-                        ->orderBy('department_name')
-                        ->pluck('department_name', 'department_name')
-                        ->toArray()
-                    ),
+                    ->options(fn (): array => AuthorizedReportScope::departmentNames(auth()->user())),
 //                Tables\Filters\SelectFilter::make('department_name')
 //                    ->label(__('ui.department'))
 //                    ->preload()
@@ -203,11 +198,11 @@ class ReportResource extends Resource
                         return $query
                             ->when(
                                 $data['from'],
-                                fn (Builder $query, $date): Builder => $query->whereDate('date', '>=', $date),
+                                fn (Builder $query, $date): Builder => $query->where('date', '>=', Carbon::parse($date)->startOfDay()),
                             )
                             ->when(
                                 $data['to'],
-                                fn (Builder $query, $date): Builder => $query->whereDate('date', '<=', $date),
+                                fn (Builder $query, $date): Builder => $query->where('date', '<', Carbon::parse($date)->startOfDay()->addDay()),
                             );
                     }),
             ])

@@ -4,6 +4,7 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\AnnouncementResource\Pages;
 use App\Models\Announcement;
+use App\Models\Scopes\TurkishSearch;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -75,7 +76,7 @@ class AnnouncementResource extends Resource
                 Tables\Columns\TextColumn::make('title')
                     ->label(__('ui.announcement_title'))
                     ->weight(FontWeight::SemiBold)
-                    ->searchable()
+                    ->searchable(query: TurkishSearch::in('title'))
                     ->wrap(),
                 Tables\Columns\TextColumn::make('status')
                     ->label(__('ui.status'))

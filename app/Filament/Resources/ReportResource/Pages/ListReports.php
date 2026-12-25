@@ -27,7 +27,7 @@ class ListReports extends ListRecords
 
     public function getTabs(): array
     {
-        $today = Carbon::today()->toDateString();
+        $today = Carbon::today();
 
         $counts = AuthorizedReportScope::todayCounts(auth()->user());
 
@@ -41,7 +41,7 @@ class ListReports extends ListRecords
                 ->badgeColor('success')
                 ->badgeIcon('heroicon-o-finger-print')
                 ->modifyQueryUsing(fn ($query) =>
-                $query->whereDate('date', $today)->whereNotNull('first_reading')
+                $query->where('date', '>=', $today)->where('date', '<', $today->copy()->addDay())->whereNotNull('first_reading')
                 ),
 
             'not_checked' => Tab::make(__('ui.not_checked'))
@@ -49,7 +49,7 @@ class ListReports extends ListRecords
                 ->badgeColor('warning')
                 ->badgeIcon('heroicon-o-no-symbol')
                 ->modifyQueryUsing(fn ($query) =>
-                $query->whereDate('date', $today)
+                $query->where('date', '>=', $today)->where('date', '<', $today->copy()->addDay())
                     ->whereNull('first_reading')
                     ->whereNull('last_reading')
                     ->where('status', ManagerStatusEnum::ACTIVE)
