@@ -463,4 +463,10 @@ return [
     'password_confirmed' => 'Şifreler aynı değil.',
     'password_min_length' => 'Şifre en az 8 karakter olmalıdır.',
     'password_max_length' => 'Şifre en fazla 255 karakter olabilir.',
+    'announcement_title' => 'Paneliniz yenilendi',
+    'announcement_intro' => 'Aynı bilgiler, daha rahat okunan bir görünüm.',
+    'announcement_same' => '<strong>Raporlar, yetkiler ve Excel içeriği aynı.</strong> Yalnızca görünüm değişti.',
+    'announcement_menu' => '"Kart Okutma Raporları" menüde artık <strong>Kart Okutma</strong> adıyla duruyor.',
+    'announcement_filter' => 'Geçmiş günler için <strong>Filtrele</strong>\'ye basın, <strong>Bugün</strong> işaretini kaldırıp tarih seçin.',
+    'announcement_button' => 'Anladım, devam et',
 ];

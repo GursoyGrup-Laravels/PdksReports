@@ -109,3 +109,24 @@ html:not(.dark) a.fi-wi-stats-overview-stat:hover { box-shadow: 0 0 0 1px #b8c4d
     .fi-ta-header-ctn:has(> .fi-ta-header):not(:has(.fi-ta-header-heading)) > *,
     .fi-wi-table .fi-ta-header-ctn:has(> .fi-ta-header) > * { border-top-width: 0 !important; }
 }
+
+/* Duyuru penceresi */
+.pdks-duyuru { width: min(29rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); margin: auto; padding: 0; overflow: auto; border: 0; border-radius: 1rem; background: #fff; color: #121b2d; box-shadow: 0 28px 70px rgba(6, 11, 22, .45); animation: pdks-duyuru-ac .24s ease-out; }
+.pdks-duyuru::backdrop { background: rgba(9, 14, 26, .6); }
+.pdks-duyuru-ust { display: grid; place-items: center; padding: 1.75rem 1.5rem; background: linear-gradient(135deg, #0c1322, var(--pdks-navy-soft)); border-bottom: 3px solid var(--pdks-gold); }
+.pdks-duyuru-ust img { height: 3.5rem; width: auto; }
+.pdks-duyuru-govde { padding: 1.75rem 1.75rem 1.5rem; }
+.pdks-duyuru h2 { font-size: 1.375rem; line-height: 1.75rem; font-weight: 700; letter-spacing: -.015em; }
+.pdks-duyuru p { margin-top: .25rem; color: #55617a; font-size: .9375rem; line-height: 1.5rem; }
+.pdks-duyuru ul { display: grid; gap: 1rem; margin: 1.5rem 0 1.75rem; font-size: .9375rem; line-height: 1.45rem; }
+.pdks-duyuru li { display: grid; grid-template-columns: 1.5rem 1fr; gap: .875rem; }
+.pdks-duyuru strong { font-weight: 600; }
+.pdks-duyuru-ikon { width: 1.5rem; height: 1.5rem; color: #a97d42; }
+.pdks-duyuru button { width: 100%; min-height: 2.75rem; border-radius: .625rem; background: #2456a6; color: #fff; font-size: .9375rem; font-weight: 600; transition: background-color .12s; }
+.pdks-duyuru button:hover { background: #1d478a; }
+.pdks-duyuru button:focus-visible { outline: 2px solid var(--pdks-gold); outline-offset: 2px; }
+.dark .pdks-duyuru { background: #141d30; color: #eef1f6; }
+.dark .pdks-duyuru p { color: #a3adc0; }
+.dark .pdks-duyuru-ikon { color: var(--pdks-gold-light); }
+@keyframes pdks-duyuru-ac { from { opacity: 0; transform: translateY(12px); } }
+@media (prefers-reduced-motion: reduce) { .pdks-duyuru { animation: none; } }
