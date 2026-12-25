@@ -45,7 +45,7 @@ class NavigationBadgeTest extends TestCase
         $this->assertSame('2 / 3', ReportResource::getNavigationBadge());
         $this->assertSame(['3', '1', '1', null], [EmployeeResource::getNavigationBadge(), StaffResource::getNavigationBadge(), ManagerResource::getNavigationBadge(), UserResource::getNavigationBadge()]);
         $this->assertStringContainsString('4', EmployeeResource::getNavigationBadgeTooltip());
-        Livewire::test(ReportsOverview::class)->assertSee('67')->assertSee(__('ui.expected_today'));
+        Livewire::test(ReportsOverview::class)->assertSee('67')->assertSee(__('ui.dashboard_checked_of', ['count' => 3]));
 
         $this->actingAs($this->user($boss->id, 'b@example.com'));
         $this->assertSame('1 / 2', ReportResource::getNavigationBadge());
