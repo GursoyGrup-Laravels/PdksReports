@@ -6,6 +6,7 @@ use App\Enums\ManagerStatusEnum;
 use App\Models\Report;
 use App\Models\Scopes\AuthorizedReportScope;
 use Carbon\Carbon;
+use Filament\Support\Enums\FontWeight;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget as BaseWidget;
@@ -51,8 +52,8 @@ class LatestReports extends BaseWidget
                     ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('full_name')
                     ->label(__('ui.full_name'))
-                    ->badge()
-                    ->color('primary'),
+                    ->weight(FontWeight::SemiBold)
+                    ->description(fn ($record): ?string => implode(' · ', array_filter([$record->department_name, $record->position_name])) ?: null),
                 Tables\Columns\TextColumn::make('department_name')
                     ->label(__('ui.department'))
                     ->toggleable(isToggledHiddenByDefault: true),
@@ -61,28 +62,21 @@ class LatestReports extends BaseWidget
                     ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('date')
                     ->label(__('ui.date'))
-                    ->badge()
-                    ->color('primary')
+                    ->description(fn ($record): string => Carbon::parse($record->date)->translatedFormat('l'))
                     ->date(),
-                Tables\Columns\TextColumn::make('day')
-                    ->label(__('ui.day'))
-                    ->badge()
-                    ->color('primary')
-                    ->formatStateUsing(fn ($state, $record) => Carbon::parse($record->date)->translatedFormat('l')),
                 Tables\Columns\TextColumn::make('first_reading')
                     ->label(__('ui.first_reading'))
-                    ->badge()
-                    ->color('success')
+                    ->placeholder(__('ui.not_read'))
                     ->time(),
                 Tables\Columns\TextColumn::make('last_reading')
                     ->label(__('ui.last_reading'))
-                    ->badge()
-                    ->color('success')
+                    ->placeholder('-')
                     ->time(),
                 Tables\Columns\TextColumn::make('working_time')
                     ->label(__('ui.working_time'))
-                    ->badge()
-                    ->color('success'),
+                    ->weight(FontWeight::SemiBold)
+                    ->color(fn (?string $state): ?string => str_starts_with((string) $state, '00:00') ? 'gray' : null)
+                    ->placeholder('-'),
             ]);
     }
 }

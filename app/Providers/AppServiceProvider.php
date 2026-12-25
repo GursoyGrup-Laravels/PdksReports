@@ -13,6 +13,7 @@ use Filament\Actions\Exports\Jobs\CreateXlsxFile;
 use Filament\Actions\Exports\Jobs\ExportCompletion;
 use Filament\Infolists\Infolist;
 use Filament\Support\Facades\FilamentView;
+use Filament\Tables\Actions\Action;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\URL;
@@ -45,6 +46,10 @@ class AppServiceProvider extends ServiceProvider
         Table::$defaultDateTimeDisplayFormat = 'd.m.Y H:i';
         Table::$defaultDateDisplayFormat = 'd.m.Y';
         Table::$defaultCurrency = 'TRY';
+
+        Table::configureUsing(fn (Table $table): Table => $table
+            ->filtersTriggerAction(fn (Action $action): Action => $action->button()->label(__('ui.filter_button')))
+            ->toggleColumnsTriggerAction(fn (Action $action): Action => $action->button()->label(__('ui.columns_button'))));
 
         Infolist::$defaultCurrency = 'TRY';
         Infolist::$defaultDateTimeDisplayFormat = 'd.m.Y H:i';

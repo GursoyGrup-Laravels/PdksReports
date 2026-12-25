@@ -5,6 +5,7 @@ namespace App\Filament\Actions;
 use Filament\Actions\Exports\Models\Export;
 use Filament\Notifications\Notification;
 use Filament\Tables\Actions\ExportAction;
+use Filament\Tables\Contracts\HasTable;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -24,6 +25,9 @@ class ExportGuard
 
         return $action
             ->label(fn (): string => static::progressLabel(static::pendingExport()) ?? $label)
+            ->modalDescription(fn (HasTable $livewire): string => __('ui.export_row_count', [
+                'count' => number_format($livewire->getTableQueryForExport()->toBase()->getCountForPagination(), 0, ',', '.'),
+            ]))
             ->disabled(fn (): bool => static::hasPendingExport())
             ->before(function (ExportAction $action): void {
                 if (static::hasPendingExport()) {

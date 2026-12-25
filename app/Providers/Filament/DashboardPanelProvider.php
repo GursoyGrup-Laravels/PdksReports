@@ -14,7 +14,10 @@ use Filament\Pages;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\Support\Enums\MaxWidth;
+use Filament\View\PanelsRenderHook;
 use Filament\Widgets;
+use Illuminate\Contracts\View\View;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
@@ -38,8 +41,19 @@ class DashboardPanelProvider extends PanelProvider
                     ->label(fn (): string => auth()->user()->name),
             ])
             ->colors([
-                'primary' => Color::Blue,
+                'primary' => Color::hex('#2456a6'),
+                'gray' => Color::Slate,
             ])
+            ->brandLogo(fn (): View => view('filament.components.brand'))
+            ->brandLogoHeight('3rem')
+            ->favicon(fn (): string => asset('favicon.png'))
+            ->sidebarWidth('19rem')
+            ->sidebarCollapsibleOnDesktop()
+            ->maxContentWidth(MaxWidth::ScreenTwoExtraLarge)
+            ->renderHook(
+                PanelsRenderHook::STYLES_AFTER,
+                fn (): View => view('filament.components.panel-head'),
+            )
             ->databaseNotifications()
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')

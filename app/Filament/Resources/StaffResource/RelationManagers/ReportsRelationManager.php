@@ -6,6 +6,7 @@ use Carbon\Carbon;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Support\Enums\FontWeight;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
@@ -52,29 +53,22 @@ class ReportsRelationManager extends RelationManager
             ->columns([
                 Tables\Columns\TextColumn::make('date')
                     ->label(__('ui.date'))
-                    ->badge()
+                    ->description(fn ($record): string => Carbon::parse($record->date)->translatedFormat('l'))
                     ->date()
                     ->sortable(),
-
-                Tables\Columns\TextColumn::make('day')
-                    ->label(__('ui.day'))
-                    ->badge()
-                    ->color('primary')
-                    ->formatStateUsing(fn ($state, $record) => Carbon::parse($record->date)->translatedFormat('l')),
                 Tables\Columns\TextColumn::make('first_reading')
                     ->label(__('ui.first_reading'))
-                    ->badge()
-                    ->color('success')
+                    ->placeholder(__('ui.not_read'))
                     ->time('H:i'),
                 Tables\Columns\TextColumn::make('last_reading')
                     ->label(__('ui.last_reading'))
-                    ->badge()
-                    ->color('success')
+                    ->placeholder('-')
                     ->time('H:i'),
                 Tables\Columns\TextColumn::make('working_time')
                     ->label(__('ui.working_time'))
-                    ->badge()
-                    ->color('success')
+                    ->weight(FontWeight::SemiBold)
+                    ->color(fn (?string $state): ?string => str_starts_with((string) $state, '00:00') ? 'gray' : null)
+                    ->placeholder('-')
                     ->time('H:i'),
             ])
             ->filters([
@@ -87,6 +81,7 @@ class ReportsRelationManager extends RelationManager
                     ->form([
                         Forms\Components\DatePicker::make('from')
                             ->label(__('ui.from_date'))
+                            ->helperText(__('ui.date_range_hint'))
                             ->live()
                             ->afterStateUpdated(fn (callable $set) => $set('to', null))
                             ->maxDate(today()),
@@ -94,6 +89,10 @@ class ReportsRelationManager extends RelationManager
                             ->label(__('ui.to_date'))
                             ->maxDate(today()),
                     ])
+                    ->indicateUsing(fn (array $data): array => array_filter([
+                        filled($data['from'] ?? null) ? __('ui.from_date').': '.Carbon::parse($data['from'])->format('d.m.Y') : null,
+                        filled($data['to'] ?? null) ? __('ui.to_date').': '.Carbon::parse($data['to'])->format('d.m.Y') : null,
+                    ]))
                     ->query(function (Builder $query, array $data): Builder {
                         return $query
                             ->when(

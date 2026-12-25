@@ -14,6 +14,7 @@ use App\Models\Staff;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
+use Filament\Support\Enums\FontWeight;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -24,7 +25,7 @@ class EmployeeResource extends Resource
 {
     protected static ?string $model = Employee::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-user-group';
+    protected static ?string $navigationIcon = 'heroicon-o-identification';
 
     public static function getModelLabel(): string
     {
@@ -109,6 +110,7 @@ class EmployeeResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('full_name')
                         ->label(__('ui.full_name'))
+                        ->weight(FontWeight::SemiBold)
                         ->sortable(query: fn(Builder $query, string $direction): Builder =>
                             $query->orderBy('first_name', $direction)->orderBy('last_name', $direction)
                         )

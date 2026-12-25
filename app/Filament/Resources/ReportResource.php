@@ -14,6 +14,7 @@ use Carbon\Carbon;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
+use Filament\Support\Enums\FontWeight;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -25,7 +26,7 @@ class ReportResource extends Resource
 {
     protected static ?string $model = Report::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-identification';
+    protected static ?string $navigationIcon = 'heroicon-o-clock';
 
     public static function getModelLabel(): string
     {
@@ -35,6 +36,11 @@ class ReportResource extends Resource
     public static function getPluralModelLabel(): string
     {
         return __('ui.card_reading_reports');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('ui.card_reading_nav');
     }
 
     public static function getNavigationGroup(): ?string
@@ -111,8 +117,8 @@ class ReportResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('full_name')
                     ->label(__('ui.full_name'))
-                    ->badge()
-                    ->color('primary')
+                    ->weight(FontWeight::SemiBold)
+                    ->description(fn ($record): ?string => implode(' · ', array_filter([$record->department_name, $record->position_name])) ?: null)
                     ->searchable(),
                 Tables\Columns\TextColumn::make('department_name')
                     ->label(__('ui.department'))
@@ -124,28 +130,21 @@ class ReportResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('date')
                     ->label(__('ui.date'))
-                    ->badge()
-                    ->color('primary')
+                    ->description(fn ($record): string => Carbon::parse($record->date)->translatedFormat('l'))
                     ->date(),
-                Tables\Columns\TextColumn::make('day')
-                    ->label(__('ui.day'))
-                    ->badge()
-                    ->color('primary')
-                    ->formatStateUsing(fn ($state, $record) => Carbon::parse($record->date)->translatedFormat('l')),
                 Tables\Columns\TextColumn::make('first_reading')
                     ->label(__('ui.first_reading'))
-                    ->badge()
-                    ->color('success')
+                    ->placeholder(__('ui.not_read'))
                     ->time('H:i'),
                 Tables\Columns\TextColumn::make('last_reading')
                     ->label(__('ui.last_reading'))
-                    ->badge()
-                    ->color('success')
+                    ->placeholder('-')
                     ->time('H:i'),
                 Tables\Columns\TextColumn::make('working_time')
                     ->label(__('ui.working_time'))
-                    ->badge()
-                    ->color('success')
+                    ->weight(FontWeight::SemiBold)
+                    ->color(fn (?string $state): ?string => str_starts_with((string) $state, '00:00') ? 'gray' : null)
+                    ->placeholder('-')
                     ->time('H:i'),
                 Tables\Columns\TextColumn::make('status')
                     ->label(__('ui.status'))
@@ -188,6 +187,7 @@ class ReportResource extends Resource
                     ->form([
                         Forms\Components\DatePicker::make('from')
                             ->label(__('ui.from_date'))
+                            ->helperText(__('ui.date_range_hint'))
                             ->live()
                             ->afterStateUpdated(fn (callable $set) => $set('to', null))
                             ->maxDate(today()),
@@ -195,6 +195,10 @@ class ReportResource extends Resource
                             ->label(__('ui.to_date'))
                             ->maxDate(today()),
                     ])
+                    ->indicateUsing(fn (array $data): array => array_filter([
+                        filled($data['from'] ?? null) ? __('ui.from_date').': '.Carbon::parse($data['from'])->format('d.m.Y') : null,
+                        filled($data['to'] ?? null) ? __('ui.to_date').': '.Carbon::parse($data['to'])->format('d.m.Y') : null,
+                    ]))
                     ->query(function (Builder $query, array $data): Builder {
                         return $query
                             ->when(

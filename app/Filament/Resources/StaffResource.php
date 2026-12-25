@@ -12,6 +12,7 @@ use App\Models\Staff;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
+use Filament\Support\Enums\FontWeight;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -102,14 +103,11 @@ class StaffResource extends Resource
                 Tables\Columns\TextColumn::make('manager.user.name')
                     ->visible(fn () => auth()->user()->hasRole('super_admin') || auth()->user()->can('view_all_managers'))
                     ->label(__('ui.manager'))
-                    ->badge()
-                    ->color('primary')
                     ->searchable()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('employee.full_name')
                     ->label(__('ui.staff'))
-                    ->badge()
-                    ->color('primary')
+                    ->weight(FontWeight::SemiBold)
                     ->sortable(query: fn ($query, $direction) =>
                         $query->orderBy(
                             \App\Models\Employee::selectRaw("CONCAT(first_name, ' ', last_name)")

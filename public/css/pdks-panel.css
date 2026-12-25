@@ -1,0 +1,111 @@
+/* PDKS panel görünümü. Derleme gerektirmez; Filament'in kendi stilinden sonra yüklenir. */
+:root {
+    --pdks-navy: #121b2d;
+    --pdks-navy-soft: #1b2639;
+    --pdks-gold: #c79d5b;
+    --pdks-gold-light: #dcb878;
+    --pdks-page: #f4f6f9;
+    --pdks-line: #e3e8ef;
+    --pdks-side-text: #b9c2d3;
+}
+
+.fi-body { background: var(--pdks-page); }
+.dark .fi-body { background: #0b111d; }
+.fi-ta-text, .fi-wi-stats-overview-stat-value, .fi-badge { font-variant-numeric: tabular-nums; }
+
+/* Logo */
+.pdks-logo { display: block; height: 100%; width: auto; }
+.pdks-logo-color, .fi-simple-main .pdks-logo-white { display: none; }
+.fi-simple-main .pdks-logo-color { display: block; }
+.dark .fi-simple-main .pdks-logo-color { display: none; }
+.dark .fi-simple-main .pdks-logo-white { display: block; }
+
+/* Menü */
+.fi-body .fi-sidebar.fi-sidebar { background: var(--pdks-navy); }
+.fi-body .fi-sidebar .fi-sidebar-header.fi-sidebar-header { background: transparent; box-shadow: inset 0 -1px rgba(255, 255, 255, .08); }
+.fi-sidebar .fi-sidebar-header .fi-icon-btn { color: var(--pdks-side-text); }
+.fi-sidebar .fi-sidebar-nav { padding: 1.5rem 1.25rem; row-gap: 1.25rem; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .2) transparent; }
+.fi-sidebar .fi-sidebar-nav-groups { row-gap: 1.25rem; }
+.fi-sidebar .fi-sidebar-group-label, .fi-sidebar .fi-sidebar-group-button .fi-icon-btn { color: #8390a8; }
+.fi-sidebar .fi-sidebar-group-label { font-size: .8125rem; }
+.fi-body .fi-sidebar .fi-sidebar-item-button.fi-sidebar-item-button { min-height: 2.75rem; padding-inline: .75rem; background: transparent; }
+.fi-body .fi-sidebar .fi-sidebar-item-button.fi-sidebar-item-button:hover,
+.fi-body .fi-sidebar .fi-sidebar-item-button.fi-sidebar-item-button:focus-visible { background: rgba(255, 255, 255, .06); }
+.fi-body .fi-sidebar .fi-sidebar-item-button .fi-sidebar-item-label { color: #dfe4ed; }
+.fi-body .fi-sidebar .fi-sidebar-item-button .fi-sidebar-item-icon { color: #8f9bb1; }
+.fi-body .fi-sidebar .fi-active > .fi-sidebar-item-button.fi-sidebar-item-button { background: rgba(255, 255, 255, .1); }
+.fi-body .fi-sidebar .fi-active > .fi-sidebar-item-button .fi-sidebar-item-label { color: #fff; font-weight: 600; }
+.fi-body .fi-sidebar .fi-active > .fi-sidebar-item-button .fi-sidebar-item-icon { color: var(--pdks-gold-light); }
+.fi-body .fi-sidebar .fi-sidebar-item-button .fi-badge { background: rgba(255, 255, 255, .09); color: #dfe4ed; box-shadow: none; --tw-ring-color: transparent; }
+.fi-body .fi-sidebar .fi-sidebar-item-button .fi-badge * { color: inherit; }
+.fi-sidebar .fi-sidebar-item-button:focus-visible { outline: 2px solid var(--pdks-gold-light); outline-offset: -2px; }
+
+/* Üst çubuk ve başlık */
+.fi-body .fi-topbar > nav { box-shadow: 0 1px var(--pdks-line); }
+.dark .fi-body .fi-topbar > nav { box-shadow: 0 1px rgba(255, 255, 255, .08); }
+.fi-header-heading { font-size: 1.625rem; line-height: 2.125rem; letter-spacing: -.015em; text-wrap: balance; }
+.fi-header-subheading { margin-top: .25rem; font-size: .9375rem; }
+
+/* Kartlar ve tablolar */
+.fi-section, .fi-ta-ctn, .fi-wi-stats-overview-stat { border-radius: .75rem; }
+html:not(.dark) .fi-section:not(.fi-section-not-contained), html:not(.dark) .fi-ta-ctn, html:not(.dark) .fi-wi-stats-overview-stat { box-shadow: 0 0 0 1px var(--pdks-line); }
+html:not(.dark) .fi-ta-table thead tr { background: #f8f9fb; }
+.fi-ta-header-cell-label { font-size: .8125rem; color: #55617a; }
+.dark .fi-ta-header-cell-label { color: #a3adc0; }
+html:not(.dark) .fi-ta-table tbody { --tw-divide-opacity: 1; }
+html:not(.dark) .fi-ta-row { border-color: #edf0f4; }
+.fi-ta-row { transition: background-color .12s; }
+html:not(.dark) .fi-ta-row:hover { background: #f7f9fc; }
+.dark .fi-ta-row:hover { background: rgba(255, 255, 255, .03); }
+.fi-ta-text { padding-block: .75rem; }
+.fi-ta-text-item-label { line-height: 1.375rem; }
+.fi-ta-text p { font-size: .8125rem; line-height: 1.25rem; }
+.fi-ta-placeholder { color: #8792a6; }
+.fi-ta-filter-indicators { row-gap: .375rem; }
+
+/* Sekmeler solda, listeyle hizalı */
+.fi-resource-list-records-page .fi-tabs { margin-inline: 0; align-self: flex-start; max-width: 100%; }
+html:not(.dark) .fi-tabs { box-shadow: 0 0 0 1px var(--pdks-line); }
+.fi-tabs-item { min-height: 2.5rem; }
+
+/* Kart içindeki alan grupları: kutu içinde kutu yerine başlık ve ayırıcı çizgi */
+.fi-section .fi-fieldset { border: 0; border-radius: 0; padding: 0; min-width: 0; }
+.fi-section .fi-fieldset > legend { float: left; width: 100%; margin: 0 0 1.125rem; padding: 0; font-size: 1rem; font-weight: 600; }
+.fi-section .fi-fieldset > legend + * { clear: both; }
+.fi-section :is(.fi-fo-component-ctn, [class*="grid"]) > div + div > .fi-fieldset,
+.fi-section :is(.fi-fo-component-ctn, [class*="grid"]) > div + div > div > .fi-fieldset { border-top: 1px solid var(--pdks-line); padding-top: 1.5rem; }
+.dark .fi-section .fi-fieldset { border-color: rgba(255, 255, 255, .1) !important; }
+.fi-in-entry-wrp-label > span, .fi-in-entry-wrp dt { color: #64708a; font-size: .8125rem; }
+.dark .fi-in-entry-wrp-label > span, .dark .fi-in-entry-wrp dt { color: #a3adc0; }
+
+/* Özet kartları */
+a.fi-wi-stats-overview-stat { transition: box-shadow .12s; }
+html:not(.dark) a.fi-wi-stats-overview-stat:hover { box-shadow: 0 0 0 1px #b8c4d6, 0 6px 16px rgba(18, 27, 45, .07); }
+.fi-wi-stats-overview-stat-value { font-size: 2.125rem; line-height: 2.625rem; letter-spacing: -.02em; }
+
+/* Giriş */
+.fi-simple-layout { background: linear-gradient(135deg, #0c1322 0%, var(--pdks-navy-soft) 100%); padding-inline: 1rem; }
+.fi-simple-layout .fi-simple-main { max-width: 27rem; border-radius: 1rem; box-shadow: 0 24px 60px rgba(0, 0, 0, .35); padding: 2.5rem 2rem; }
+.fi-simple-layout .fi-simple-header .fi-logo { height: 4.25rem !important; margin-bottom: 1.75rem; }
+
+@media (max-width: 640px) {
+    .fi-header-heading { font-size: 1.375rem; line-height: 1.875rem; }
+    .fi-resource-list-records-page .fi-tabs { width: 100%; }
+    .fi-ta-cell[class*="full-name"] .fi-ta-text { width: 10.5rem; padding-inline: .75rem; }
+    .fi-ta-cell[class*="full-name"] .fi-ta-text * { white-space: normal; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .fi-ta-row, a.fi-wi-stats-overview-stat { transition: none; }
+}
+
+/* Başlıksız tablolarda dışa aktar düğmesi arama ve filtreyle aynı satırda durur */
+@media (min-width: 768px) {
+    .fi-ta-header-ctn:has(> .fi-ta-header):not(:has(.fi-ta-header-heading)),
+    .fi-wi-table .fi-ta-header-ctn:has(> .fi-ta-header) { display: flex; align-items: center; }
+    .fi-ta-header-ctn:has(> .fi-ta-header):not(:has(.fi-ta-header-heading)) { flex-direction: row-reverse; }
+    .fi-ta-header-ctn:not(:has(.fi-ta-header-heading)) > .fi-ta-header { padding-inline-start: 0; }
+    .fi-ta-header-ctn:not(:has(.fi-ta-header-heading)) > .fi-ta-header-toolbar { flex: 1; }
+    .fi-wi-table .fi-ta-header-ctn > .fi-ta-header { flex: 1; }
+    .fi-ta-header-ctn:has(> .fi-ta-header):not(:has(.fi-ta-header-heading)) > *,
+    .fi-wi-table .fi-ta-header-ctn:has(> .fi-ta-header) > * { border-top-width: 0 !important; }
+}
