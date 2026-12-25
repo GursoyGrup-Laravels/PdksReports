@@ -1,11 +1,12 @@
 <div>
-    @if ($isVisible)
+    @if ($announcement)
         <dialog
+            wire:key="announcement-{{ $announcement->id }}"
             wire:ignore.self
             x-data="{
                 close() {
-                    $wire.dismiss()
-                    $el.closest('dialog').close()
+                    $root.close()
+                    $wire.dismiss({{ $announcement->id }})
                 },
             }"
             x-init="$el.showModal()"
@@ -18,22 +19,8 @@
             </div>
 
             <div class="pdks-duyuru-govde">
-                <h2 id="pdks-duyuru-baslik">{{ __('ui.announcement_title') }}</h2>
-                <p>{{ __('ui.announcement_intro') }}</p>
-
-                <ul>
-                    @foreach ([
-                        'heroicon-o-shield-check' => 'ui.announcement_same',
-                        'heroicon-o-clock' => 'ui.announcement_menu',
-                        'heroicon-o-calendar-days' => 'ui.announcement_filter',
-                    ] as $icon => $key)
-                        <li>
-                            <x-filament::icon :icon="$icon" class="pdks-duyuru-ikon" />
-                            <span>{!! __($key) !!}</span>
-                        </li>
-                    @endforeach
-                </ul>
-
+                <h2 id="pdks-duyuru-baslik">{{ $announcement->title }}</h2>
+                <div class="pdks-duyuru-metin">{{ str($announcement->body)->sanitizeHtml()->toHtmlString() }}</div>
                 <button type="button" x-on:click="close()" autofocus>{{ __('ui.announcement_button') }}</button>
             </div>
         </dialog>

@@ -2,61 +2,42 @@
 
 namespace App\Livewire;
 
-use App\Models\User;
+use App\Models\Announcement;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 
 /**
- * Panel duyurusu: her kullanıcıya, kapatana kadar gösterilir; kapatınca bir daha çıkmaz.
- * Yeni bir duyuru için KEY ve PUBLISHED_AT değiştirilip metinler güncellenir.
+ * Yayındaki duyuruyu her kullanıcıya, kapatana kadar gösterir; birden fazlaysa sırayla açılır.
  */
 class PanelAnnouncement extends Component
 {
-    public const KEY = 'panel-yenilendi-2026-12';
-
-    /**
-     * Bu tarihten sonra açılan hesaplar eski paneli görmediği için duyuruyu da görmez.
-     */
-    public const PUBLISHED_AT = '2026-12-31';
-
-    public bool $isVisible = false;
-
-    public function mount(): void
-    {
-        $this->isVisible = static::isUnreadBy(auth()->user());
-    }
-
-    public function dismiss(): void
+    public function dismiss(int $announcementId): void
     {
         abort_unless(auth()->check(), 403);
 
-        DB::table('announcement_reads')->insertOrIgnore([
-            'user_id' => auth()->id(),
-            'announcement' => static::KEY,
-            'read_at' => now(),
-        ]);
+        Announcement::query()->published()->find($announcementId)
+            ?->readers()->syncWithoutDetaching([auth()->id() => ['read_at' => now()]]);
+    }
 
-        $this->isVisible = false;
+    public function render(): View
+    {
+        return view('livewire.panel-announcement', ['announcement' => $this->nextUnread()]);
     }
 
     /**
      * Duyuru yüzünden panel hiçbir durumda açılmaz hale gelmesin diye hata olursa gösterilmez.
      */
-    public static function isUnreadBy(?User $user): bool
+    private function nextUnread(): ?Announcement
     {
-        if ($user === null || $user->created_at?->gte(static::PUBLISHED_AT)) {
-            return false;
+        if (! auth()->check()) {
+            return null;
         }
 
-        return rescue(fn (): bool => DB::table('announcement_reads')
-            ->where('user_id', $user->getKey())
-            ->where('announcement', static::KEY)
-            ->doesntExist(), false);
-    }
-
-    public function render(): View
-    {
-        return view('livewire.panel-announcement');
+        return rescue(fn (): ?Announcement => Announcement::query()
+            ->published()
+            ->unreadBy(auth()->user())
+            ->latest('starts_at')
+            ->latest('id')
+            ->first());
     }
 }

@@ -117,16 +117,18 @@ html:not(.dark) a.fi-wi-stats-overview-stat:hover { box-shadow: 0 0 0 1px #b8c4d
 .pdks-duyuru-ust img { height: 3.5rem; width: auto; }
 .pdks-duyuru-govde { padding: 1.75rem 1.75rem 1.5rem; }
 .pdks-duyuru h2 { font-size: 1.375rem; line-height: 1.75rem; font-weight: 700; letter-spacing: -.015em; }
-.pdks-duyuru p { margin-top: .25rem; color: #55617a; font-size: .9375rem; line-height: 1.5rem; }
-.pdks-duyuru ul { display: grid; gap: 1rem; margin: 1.5rem 0 1.75rem; font-size: .9375rem; line-height: 1.45rem; }
-.pdks-duyuru li { display: grid; grid-template-columns: 1.5rem 1fr; gap: .875rem; }
-.pdks-duyuru strong { font-weight: 600; }
-.pdks-duyuru-ikon { width: 1.5rem; height: 1.5rem; color: #a97d42; }
+.pdks-duyuru-metin { display: grid; gap: .875rem; margin: .375rem 0 1.75rem; font-size: .9375rem; line-height: 1.5rem; overflow-wrap: anywhere; }
+.pdks-duyuru-metin > :first-child:is(p, div) { color: #55617a; }
+.pdks-duyuru-metin ul { display: grid; gap: .875rem; margin-top: .375rem; }
+.pdks-duyuru-metin li { position: relative; padding-inline-start: 1.5rem; }
+.pdks-duyuru-metin li::before { content: ""; position: absolute; inset-inline-start: 0; top: .5rem; width: .5rem; height: .5rem; border-radius: 2px; background: var(--pdks-gold); }
+.pdks-duyuru-metin strong { font-weight: 600; }
+.pdks-duyuru-metin a { color: #2456a6; text-decoration: underline; }
 .pdks-duyuru button { width: 100%; min-height: 2.75rem; border-radius: .625rem; background: #2456a6; color: #fff; font-size: .9375rem; font-weight: 600; transition: background-color .12s; }
 .pdks-duyuru button:hover { background: #1d478a; }
 .pdks-duyuru button:focus-visible { outline: 2px solid var(--pdks-gold); outline-offset: 2px; }
 .dark .pdks-duyuru { background: #141d30; color: #eef1f6; }
-.dark .pdks-duyuru p { color: #a3adc0; }
-.dark .pdks-duyuru-ikon { color: var(--pdks-gold-light); }
+.dark .pdks-duyuru-metin > :first-child:is(p, div) { color: #a3adc0; }
+.dark .pdks-duyuru-metin a { color: #8fb4f0; }
 @keyframes pdks-duyuru-ac { from { opacity: 0; transform: translateY(12px); } }
 @media (prefers-reduced-motion: reduce) { .pdks-duyuru { animation: none; } }
