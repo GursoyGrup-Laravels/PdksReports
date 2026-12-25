@@ -12,6 +12,7 @@ use Filament\Actions\Exports\Jobs\CreateXlsxFile;
 use Filament\Actions\Exports\Models\Export;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -106,6 +107,27 @@ class ReportExportTest extends TestCase
         $this->assertNull(Export::first()->completed_at);
     }
 
+    public function test_two_tabs_cannot_start_the_same_export_twice(): void
+    {
+        DB::table('reports')->insert(['employee_id' => Employee::create(['emp_code' => '1', 'first_name' => 'A', 'last_name' => 'B', 'status' => 0])->id, 'external_id' => '1_20261130', 'date' => '2026-11-30', 'status' => 0]);
+        $data = ['columnMap' => ['full_name' => ['isEnabled' => true, 'label' => 'Ad']]];
+        $tabs = [Livewire::test(ListReports::class)->mountTableAction('export'), Livewire::test(ListReports::class)->mountTableAction('export')];
+
+        $lock = Cache::lock('export_start:'.auth()->id(), 30);
+        $lock->get();
+        $tabs[0]->setTableActionData($data)->callMountedTableAction();
+        $this->assertSame(0, Export::count());
+        $lock->release();
+
+        $tabs[0]->callMountedTableAction();
+        $tabs[1]->setTableActionData($data)->callMountedTableAction();
+        $this->assertSame(1, Export::count());
+
+        $this->travel(ExportGuard::READY_SECONDS + 1)->seconds();
+        Livewire::test(ListReports::class)->callTableAction('export', data: $data);
+        $this->assertSame(2, Export::count());
+    }
+
     public function test_finished_export_releases_the_button(): void
     {
         config(['queue.default' => 'database']);
@@ -115,7 +137,12 @@ class ReportExportTest extends TestCase
         $this->artisan('queue:work', ['--stop-when-empty' => true]);
 
         $this->assertNotNull(Export::first()->completed_at);
+        Livewire::test(ListReports::class)->assertTableActionDisabled('export')->assertSee(__('ui.export_just_ready'));
+        $this->assertSame(ExportGuard::POLLING_INTERVAL, ExportGuard::pollingInterval());
+
+        $this->travel(ExportGuard::READY_SECONDS + 1)->seconds();
         Livewire::test(ListReports::class)->assertTableActionEnabled('export');
+        $this->assertNull(ExportGuard::pollingInterval());
     }
 
     public function test_export_is_completed_and_notified_only_after_the_xlsx_file_is_ready(): void
@@ -135,7 +162,6 @@ class ReportExportTest extends TestCase
         }
 
         $this->assertTrue(Storage::disk('local')->exists($xlsxPath));
-        Livewire::test(ListReports::class)->assertTableActionEnabled('export');
 
         $this->artisan('queue:work', ['--stop-when-empty' => true]);
         $this->assertSame(0, DB::table('jobs')->count());

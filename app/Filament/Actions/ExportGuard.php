@@ -6,16 +6,21 @@ use Filament\Actions\Exports\Models\Export;
 use Filament\Notifications\Notification;
 use Filament\Tables\Actions\ExportAction;
 use Filament\Tables\Contracts\HasTable;
+use Illuminate\Contracts\Cache\Lock;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Kullanıcının hazırlanmakta olan bir export'u varken yenisini başlatmasını engeller ve butonda
  * ilerlemeyi (yüzde, kalan süre) gösterir. Yalnızca işi kuyrukta duran export kilitler;
- * en fazla PENDING_MINUTES geriye bakılır.
+ * en fazla PENDING_MINUTES geriye bakılır. Birkaç saniyede biten raporun peş peşe alınmaması için buton
+ * hazır olduktan sonra READY_SECONDS daha kapalı kalır.
  */
 class ExportGuard
 {
     public const PENDING_MINUTES = 360;
+
+    public const READY_SECONDS = 10;
 
     public const POLLING_INTERVAL = '3s';
 
@@ -24,17 +29,23 @@ class ExportGuard
         $label = $action->getLabel();
 
         return $action
-            ->label(fn (): string => static::progressLabel(static::pendingExport()) ?? $label)
+            ->label(fn (): string => static::progressLabel(static::pendingExport()) ?? (static::isJustReady() ? __('ui.export_just_ready') : $label))
             ->modalDescription(fn (HasTable $livewire): string => __('ui.export_row_count', [
                 'count' => number_format($livewire->getTableQueryForExport()->toBase()->getCountForPagination(), 0, ',', '.'),
             ]))
-            ->disabled(fn (): bool => static::hasPendingExport())
+            ->disabled(fn (): bool => static::isLocked())
             ->before(function (ExportAction $action): void {
-                if (static::hasPendingExport()) {
-                    Notification::make()->title(__('ui.export_already_running'))->warning()->send();
-                    $action->halt();
+                // İki sekmeden aynı anda basılırsa yalnızca biri başlar; süre, hata olursa kilit kalmasın diyedir
+                if (! static::startLock()->get()) {
+                    static::refuse($action, __('ui.export_already_running'));
                 }
-            });
+
+                if (static::isLocked()) {
+                    static::startLock()->forceRelease();
+                    static::refuse($action, static::isJustReady() ? __('ui.export_just_ready_hint') : __('ui.export_already_running'));
+                }
+            })
+            ->after(fn () => static::startLock()->forceRelease());
     }
 
     /**
@@ -42,7 +53,31 @@ class ExportGuard
      */
     public static function pollingInterval(): ?string
     {
-        return static::hasPendingExport() ? static::POLLING_INTERVAL : null;
+        return static::isLocked() ? static::POLLING_INTERVAL : null;
+    }
+
+    public static function isLocked(): bool
+    {
+        return static::hasPendingExport() || static::isJustReady();
+    }
+
+    public static function isJustReady(): bool
+    {
+        return Export::query()
+            ->where('user_id', auth()->id())
+            ->where('completed_at', '>', now()->subSeconds(static::READY_SECONDS))
+            ->exists();
+    }
+
+    private static function startLock(): Lock
+    {
+        return Cache::lock('export_start:'.auth()->id(), 30);
+    }
+
+    private static function refuse(ExportAction $action, string $message): never
+    {
+        Notification::make()->title($message)->warning()->send();
+        $action->halt();
     }
 
     public static function hasPendingExport(): bool

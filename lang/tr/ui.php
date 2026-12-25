@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'export_just_ready' => 'Hazır, bildirimden indirin',
+    'export_just_ready_hint' => 'Raporunuz az önce hazırlandı. Üstteki zile tıklayıp indirebilirsiniz.',
     'export_running' => 'Hazırlanıyor…',
     'export_running_xlsx' => 'Excel hazırlanıyor…',
     'export_running_progress' => 'Hazırlanıyor %:percent · :remaining',
