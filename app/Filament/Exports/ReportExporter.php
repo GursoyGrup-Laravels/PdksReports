@@ -2,6 +2,7 @@
 
 namespace App\Filament\Exports;
 
+use App\Filament\Exports\Concerns\HasExcelStyle;
 use App\Filament\Exports\Concerns\HasReadyNotification;
 use App\Models\Report;
 use Filament\Actions\Exports\ExportColumn;
@@ -9,6 +10,7 @@ use Filament\Actions\Exports\Exporter;
 
 class ReportExporter extends Exporter
 {
+    use HasExcelStyle;
     use HasReadyNotification;
 
     protected static ?string $model = Report::class;
