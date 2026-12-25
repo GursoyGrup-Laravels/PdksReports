@@ -4,6 +4,7 @@ namespace App\Filament\Resources;
 
 use App\Enums\ActiveStatusEnum;
 use App\Enums\ManagerStatusEnum;
+use App\Enums\PanelAccessEnum;
 use App\Enums\UserStatusEnum;
 use App\Filament\Resources\UserResource\Pages;
 use App\Filament\Resources\UserResource\RelationManagers;
@@ -13,13 +14,16 @@ use App\Models\Scopes\AuthorizedUserScope;
 use App\Models\Scopes\UserAccess;
 use App\Models\User;
 use App\Models\Scopes\TurkishSearch;
+use Filament\Actions\MountableAction;
 use Filament\Forms;
 use Filament\Forms\Components\Fieldset;
 use Filament\Forms\Form;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Support\Enums\FontWeight;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
@@ -46,7 +50,58 @@ class UserResource extends Resource
 
     public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
     {
-        return AuthorizedUserScope::apply(parent::getEloquentQuery(), auth()->user());
+        return AuthorizedUserScope::apply(parent::getEloquentQuery(), auth()->user())->with(['employee', 'accessDecidedBy']);
+    }
+
+    /**
+     * Personel durumu "Tanımsız" olup erişim kararı bekleyen kullanıcı sayısı.
+     */
+    public static function getNavigationBadge(): ?string
+    {
+        if (! auth()->user()->hasRole('super_admin')) {
+            return null;
+        }
+
+        $count = User::query()->awaitingAccessDecision()->count();
+
+        return $count > 0 ? (string) $count : null;
+    }
+
+    public static function getNavigationBadgeColor(): string
+    {
+        return 'warning';
+    }
+
+    public static function getNavigationBadgeTooltip(): string
+    {
+        return __('ui.panel_access_pending_tooltip');
+    }
+
+    /**
+     * @template T of MountableAction
+     *
+     * @param  T  $action
+     * @return T
+     */
+    public static function decisionAction(MountableAction $action, bool $open): MountableAction
+    {
+        return $action
+            ->label($open ? __('ui.panel_access_keep') : __('ui.panel_access_close'))
+            ->icon($open ? 'heroicon-o-lock-open' : 'heroicon-o-lock-closed')
+            ->color($open ? 'success' : 'danger')
+            ->visible(fn (User $record): bool => auth()->user()->hasRole('super_admin')
+                && $record->status === ManagerStatusEnum::ACTIVE
+                && $record->employee?->status === ManagerStatusEnum::UNDEFINED
+                && $record->access_decision !== $open
+                && ($open || ! $record->is(auth()->user())))
+            ->requiresConfirmation()
+            ->modalHeading(fn (User $record): string => $record->name)
+            ->modalDescription($open ? __('ui.panel_access_keep_hint') : __('ui.panel_access_close_hint'))
+            ->action(function (User $record) use ($open): void {
+                $record->decideAccess($open, auth()->user());
+
+                Notification::make()->title(__('ui.panel_access_decision_saved'))->success()->send();
+            });
     }
 
 //    public static function getNavigationBadge(): ?string
@@ -303,6 +358,11 @@ class UserResource extends Resource
                     ->label(__('ui.status'))
                     ->badge()
                     ->sortable(),
+                Tables\Columns\TextColumn::make('panel_access')
+                    ->label(__('ui.panel_access'))
+                    ->state(fn (User $record): PanelAccessEnum => $record->panelAccess())
+                    ->description(fn (User $record): ?string => $record->panelAccessReason())
+                    ->badge(),
                 Tables\Columns\TextColumn::make('createdBy.name')
                     ->visible(fn () => auth()->user()->hasRole('super_admin'))
                     ->label(__('ui.created_by'))
@@ -328,6 +388,9 @@ class UserResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
+                Tables\Filters\Filter::make('awaiting_decision')
+                    ->label(__('ui.panel_access_pending'))
+                    ->query(fn (Builder $query): Builder => $query->awaitingAccessDecision()),
                 Tables\Filters\SelectFilter::make('status')
                     ->label(__('ui.status'))
                     ->options(ManagerStatusEnum::class),
@@ -349,6 +412,8 @@ class UserResource extends Resource
             ->actions([
                 Tables\Actions\ActionGroup::make([
                     Tables\Actions\ViewAction::make(),
+                    static::decisionAction(Tables\Actions\Action::make('keepAccessOpen'), true),
+                    static::decisionAction(Tables\Actions\Action::make('closeAccess'), false),
                     Tables\Actions\EditAction::make(),
                     Tables\Actions\DeleteAction::make()
                         ->requiresConfirmation(),

@@ -36,10 +36,31 @@ class Employee extends Model
         'is_mailable' => BooleanStatusEnum::class,
     ];
 
+    /**
+     * Personelin durumu değişince "Tanımsız" için verilmiş erişim kararı düşer.
+     */
+    protected static function booted(): void
+    {
+        static::updated(function (Employee $employee): void {
+            if ($employee->wasChanged('status')) {
+                User::where('employee_id', $employee->id)->whereNotNull('access_decided_at')->toBase()
+                    ->update(['access_decision' => null, 'access_decided_by' => null, 'access_decided_at' => null]);
+            }
+        });
+    }
+
     //relation with Report model
     public function reports()
     {
         return $this->hasMany(Report::class, 'employee_id', 'employee_id');
+    }
+
+    /**
+     * Pasif dönemler dahil kart kayıtları; reports() ilişkisinin yerel anahtarı employees tablosunda bulunmadığı için ayrı tanımlıdır.
+     */
+    public function cardReports(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Report::class, 'employee_id', 'id');
     }
 
     // Accessor for full name
@@ -96,6 +117,14 @@ class Employee extends Model
     public function manager()
     {
         return $this->hasOne(Manager::class, 'employee_id', 'id');
+    }
+
+    /**
+     * Bu kişi amirse kendisine bağlı atamalar.
+     */
+    public function team(): \Illuminate\Database\Eloquent\Relations\HasManyThrough
+    {
+        return $this->hasManyThrough(Staff::class, Manager::class, 'employee_id', 'manager_id', 'id', 'id');
     }
 
     //relation with Staff model

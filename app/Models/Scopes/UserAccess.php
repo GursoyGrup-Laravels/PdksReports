@@ -63,6 +63,16 @@ class UserAccess
     }
 
     /**
+     * İK'ya kişi değil departman verilir; "Çalışanlarım" onlar için departman personelini listeler.
+     */
+    public static function listsStaffByDepartment(User $user): bool
+    {
+        return ! $user->hasRole('super_admin')
+            && ! $user->can('view_all_staff')
+            && static::manager($user)?->type === ManagerTypeEnum::HR;
+    }
+
+    /**
      * Kullanıcının seçim listelerinde görebileceği aktif personel.
      */
     public static function selectableEmployees(User $user): Builder

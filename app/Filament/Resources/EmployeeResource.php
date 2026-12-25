@@ -153,7 +153,7 @@ class EmployeeResource extends Resource
                     ->options(BooleanStatusEnum::class),
             ])
             ->actions([
-                Tables\Actions\EditAction::make(),
+                Tables\Actions\ViewAction::make(),
             ])
             ->bulkActions([
                 //
@@ -163,7 +163,9 @@ class EmployeeResource extends Resource
     public static function getRelations(): array
     {
         return [
-            //
+            RelationManagers\CardReportsRelationManager::class,
+            RelationManagers\ManagersRelationManager::class,
+            RelationManagers\TeamRelationManager::class,
         ];
     }
 
@@ -173,6 +175,7 @@ class EmployeeResource extends Resource
             'index' => Pages\ListEmployees::route('/'),
             'create' => Pages\CreateEmployee::route('/create'),
             'edit' => Pages\EditEmployee::route('/{record}/edit'),
+            'view' => Pages\ViewEmployee::route('/{record}'),
         ];
     }
 

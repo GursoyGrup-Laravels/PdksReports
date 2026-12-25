@@ -5,7 +5,9 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\BooleanStatusEnum;
 use App\Enums\ManagerStatusEnum;
+use App\Enums\PanelAccessEnum;
 use App\Enums\UserTypeEnum;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -63,6 +65,8 @@ class User extends Authenticatable implements FilamentUser
             'password' => 'hashed',
             'status' => ManagerStatusEnum::class,
             'is_manager' => BooleanStatusEnum::class,
+            'access_decision' => 'boolean',
+            'access_decided_at' => 'datetime',
         ];
     }
 
@@ -80,7 +84,74 @@ class User extends Authenticatable implements FilamentUser
 
     public function canAccessPanel(Panel $panel): bool
     {
-        return $this->status->is(ManagerStatusEnum::ACTIVE);
+        return $this->panelAccess()->allowsLogin();
+    }
+
+    protected static function booted(): void
+    {
+        static::updating(function (User $user): void {
+            if ($user->isDirty('employee_id')) {
+                $user->forceFill(['access_decision' => null, 'access_decided_by' => null, 'access_decided_at' => null]);
+            }
+        });
+    }
+
+    /**
+     * Erişim personelin güncel durumuna bağlıdır; personele bağlı olmayan hesapta yalnızca kullanıcının durumu geçerlidir.
+     */
+    public function panelAccess(): PanelAccessEnum
+    {
+        if ($this->status !== ManagerStatusEnum::ACTIVE) {
+            return PanelAccessEnum::Closed;
+        }
+
+        return match ($this->employee?->status) {
+            null, ManagerStatusEnum::ACTIVE => PanelAccessEnum::Open,
+            ManagerStatusEnum::INACTIVE => PanelAccessEnum::Closed,
+            ManagerStatusEnum::UNDEFINED => match ($this->access_decision) {
+                null => PanelAccessEnum::Pending,
+                true => PanelAccessEnum::Open,
+                false => PanelAccessEnum::Closed,
+            },
+        };
+    }
+
+    public function panelAccessReason(): ?string
+    {
+        if ($this->status !== ManagerStatusEnum::ACTIVE) {
+            return __('ui.panel_access_reason_user');
+        }
+
+        return match ($this->employee?->status) {
+            ManagerStatusEnum::INACTIVE => __('ui.panel_access_reason_passive'),
+            ManagerStatusEnum::UNDEFINED => $this->access_decision === null
+                ? __('ui.panel_access_reason_undefined')
+                : __('ui.panel_access_reason_decided', [
+                    'name' => $this->accessDecidedBy?->name ?? '-',
+                    'date' => $this->access_decided_at?->format('d.m.Y H:i'),
+                ]),
+            default => null,
+        };
+    }
+
+    public function decideAccess(bool $open, User $decidedBy): void
+    {
+        abort_unless($decidedBy->hasRole('super_admin') && ($open || ! $decidedBy->is($this)), 403);
+        abort_unless($this->employee?->status === ManagerStatusEnum::UNDEFINED, 409);
+
+        $this->forceFill(['access_decision' => $open, 'access_decided_by' => $decidedBy->id, 'access_decided_at' => now()])->save();
+    }
+
+    public function scopeAwaitingAccessDecision(Builder $query): Builder
+    {
+        return $query->where('status', ManagerStatusEnum::ACTIVE)
+            ->whereNull('access_decision')
+            ->whereHas('employee', fn (Builder $query): Builder => $query->where('status', ManagerStatusEnum::UNDEFINED));
+    }
+
+    public function accessDecidedBy(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(User::class, 'access_decided_by');
     }
 
     /**

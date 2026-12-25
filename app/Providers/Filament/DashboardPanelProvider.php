@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Pages\Auth\EditProfile;
+use App\Filament\Pages\Auth\Login;
 use App\Filament\Widgets\VehicleOverview;
 use App\Filament\Widgets\VisitorCardOverview;
 use Filament\Http\Middleware\Authenticate;
@@ -35,7 +36,7 @@ class DashboardPanelProvider extends PanelProvider
             ->default()
             ->id('dashboard')
             ->path('')
-            ->login()
+            ->login(Login::class)
             ->profile(EditProfile::class)
             ->userMenuItems([
                 'profile' => \Filament\Navigation\MenuItem::make()
