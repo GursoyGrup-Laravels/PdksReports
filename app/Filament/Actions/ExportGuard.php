@@ -33,7 +33,8 @@ class ExportGuard
             ->modalDescription(fn (HasTable $livewire): string => __('ui.export_row_count', [
                 'count' => number_format($livewire->getTableQueryForExport()->toBase()->getCountForPagination(), 0, ',', '.'),
             ]))
-            ->disabled(fn (): bool => static::isLocked())
+            // Penceresi zaten açık olan sekme kapatılmaz: basınca nedeni söylenir ve pencere kapanır
+            ->disabled(fn (HasTable $livewire): bool => static::isLocked() && ! in_array('export', $livewire->mountedTableActions ?? [], true))
             ->before(function (ExportAction $action): void {
                 // İki sekmeden aynı anda basılırsa yalnızca biri başlar; süre, hata olursa kilit kalmasın diyedir
                 if (! static::startLock()->get()) {
@@ -77,7 +78,7 @@ class ExportGuard
     private static function refuse(ExportAction $action, string $message): never
     {
         Notification::make()->title($message)->warning()->send();
-        $action->halt();
+        $action->cancel();
     }
 
     public static function hasPendingExport(): bool

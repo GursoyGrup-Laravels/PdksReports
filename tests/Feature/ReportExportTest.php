@@ -115,12 +115,14 @@ class ReportExportTest extends TestCase
 
         $lock = Cache::lock('export_start:'.auth()->id(), 30);
         $lock->get();
-        $tabs[0]->setTableActionData($data)->callMountedTableAction();
+        $tabs[0]->setTableActionData($data)->callMountedTableAction()
+            ->assertNotified(__('ui.export_already_running'))->assertSet('mountedTableActions', []);
         $this->assertSame(0, Export::count());
         $lock->release();
 
-        $tabs[0]->callMountedTableAction();
-        $tabs[1]->setTableActionData($data)->callMountedTableAction();
+        $tabs[0]->mountTableAction('export')->setTableActionData($data)->callMountedTableAction();
+        $tabs[1]->setTableActionData($data)->callMountedTableAction()
+            ->assertNotified(__('ui.export_just_ready_hint'))->assertSet('mountedTableActions', []);
         $this->assertSame(1, Export::count());
 
         $this->travel(ExportGuard::READY_SECONDS + 1)->seconds();
