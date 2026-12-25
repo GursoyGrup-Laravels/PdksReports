@@ -16,6 +16,7 @@ use Filament\Forms;
 use Filament\Forms\Components\Fieldset;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
+use Filament\Support\Enums\FontWeight;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
@@ -273,6 +274,7 @@ class UserResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('name')
                     ->label(__('ui.name'))
+                    ->weight(FontWeight::SemiBold)
                     ->searchable(),
                 Tables\Columns\TextColumn::make('phone')
                     ->label(__('ui.phone'))

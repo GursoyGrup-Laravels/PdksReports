@@ -18,6 +18,7 @@ use Filament\Forms\Components\Fieldset;
 use Filament\Forms\Form;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Support\Enums\FontWeight;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -208,8 +209,7 @@ class ManagerResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('employee.full_name')
                     ->label(__('ui.full_name'))
-                    ->badge()
-                    ->color('primary')
+                    ->weight(FontWeight::SemiBold)
                     ->sortable(query: fn ($query, $direction) =>
                         $query->orderBy(
                             \App\Models\Employee::selectRaw("CONCAT(first_name, ' ', last_name)")
@@ -242,8 +242,6 @@ class ManagerResource extends Resource
                 Tables\Columns\TextColumn::make('staffs_count')
                     ->label(__('ui.staffs_count'))
                     ->counts('staffs')
-                    ->badge()
-                    ->color('info')
                     //->alignCenter()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('user.status')

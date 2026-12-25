@@ -13,6 +13,7 @@ use Filament\Forms\Components\Fieldset;
 use Filament\Forms\Form;
 use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Support\Enums\FontWeight;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -135,8 +136,7 @@ class StaffsRelationManager extends RelationManager
                     ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('employee.full_name')
                     ->label(__('ui.staff'))
-                    ->badge()
-                    ->color('primary')
+                    ->weight(FontWeight::SemiBold)
                     ->searchable(query: function (Builder $query, string $search): Builder {
                         return $query->whereHas('employee', function (Builder $query) use ($search) {
                             $query->where('first_name', 'like', "%{$search}%")

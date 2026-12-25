@@ -12,6 +12,18 @@ class ViewStaff extends ViewRecord
 {
     protected static string $resource = StaffResource::class;
 
+    public function getHeading(): string
+    {
+        return $this->getRecord()->employee?->full_name ?: parent::getHeading();
+    }
+
+    public function getSubheading(): ?string
+    {
+        $report = $this->getRecord()->employee?->latestReport;
+
+        return implode(' · ', array_filter([$report?->department_name, $report?->position_name])) ?: null;
+    }
+
     public function infolist(Infolist $infolist): Infolist
     {
         return $infolist
@@ -37,8 +49,6 @@ class ViewStaff extends ViewRecord
                                     ->placeholder('-'),
                                 Infolists\Components\TextEntry::make('employee.full_name')
                                     ->label(__('ui.full_name'))
-                                    ->badge()
-                                    ->color('primary')
                                     ->icon('heroicon-o-user')
                                     ->placeholder('-'),
                                 Infolists\Components\TextEntry::make('employee.latestReport.department_name')

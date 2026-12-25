@@ -21,6 +21,11 @@ class ViewUser extends ViewRecord
         ];
     }
 
+    public function getHeading(): string
+    {
+        return $this->getRecord()->name ?: parent::getHeading();
+    }
+
     public function infolist(Infolist $infolist): Infolist
     {
         return $infolist
@@ -39,8 +44,6 @@ class ViewUser extends ViewRecord
                                     ->placeholder('-'),
                                 Infolists\Components\TextEntry::make('name')
                                     ->label(__('ui.full_name'))
-                                    ->badge()
-                                    ->color('primary')
                                     ->icon('heroicon-o-user')
                                     ->placeholder('-'),
                                 Infolists\Components\TextEntry::make('email')
