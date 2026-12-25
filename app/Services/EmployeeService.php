@@ -38,6 +38,8 @@ class EmployeeService
             throw new \Exception('API verisi geçersiz veya boş geldi.');
         }
 
+        $this->ensureListIsPlausible($employees);
+
         $this->departmentIds = $this->departments->syncFromEmployees($employees);
 
         $tcCounts = collect($employees)
@@ -103,6 +105,24 @@ class EmployeeService
         }
 
         return $count;
+    }
+
+    /**
+     * Panel erişimi personel durumuna bağlı olduğundan, aktiflerin yarısından çoğunu bir anda düşüren
+     * liste hatalı kabul edilir ve hiçbir kayda uygulanmaz.
+     *
+     * @param  list<array<string, mixed>>  $employees
+     */
+    private function ensureListIsPlausible(array $employees): void
+    {
+        $current = Employee::whereNotNull('emp_code')->where('status', ManagerStatusEnum::ACTIVE)->count();
+        $incoming = collect($employees)
+            ->filter(fn (array $data): bool => ManagerStatusEnum::fromSource($data['status'] ?? null) === ManagerStatusEnum::ACTIVE)
+            ->count();
+
+        if ($current >= 20 && $incoming < $current / 2) {
+            throw new \Exception("Personel listesi beklenmedik: aktif {$current} kişiden {$incoming} kişiye düşüyor, uygulanmadı.");
+        }
     }
 
     /**

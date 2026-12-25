@@ -6,16 +6,19 @@ use App\Filament\Exports\Downloaders\PreparedXlsxDownloader;
 use App\Filament\Exports\Downloaders\RetainedCsvDownloader;
 use App\Jobs\CompleteExportWhenFilesReady;
 use App\Jobs\CreateXlsxFileOnce;
+use App\Policies\ExportPolicy;
 use BezhanSalleh\FilamentLanguageSwitch\LanguageSwitch;
 use Filament\Actions\Exports\Downloaders\CsvDownloader;
 use Filament\Actions\Exports\Downloaders\XlsxDownloader;
 use Filament\Actions\Exports\Jobs\CreateXlsxFile;
 use Filament\Actions\Exports\Jobs\ExportCompletion;
+use Filament\Actions\Exports\Models\Export;
 use Filament\Infolists\Infolist;
 use Filament\Support\Facades\FilamentView;
 use Filament\Tables\Actions\Action;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Number;
 use Illuminate\Support\ServiceProvider;
@@ -51,6 +54,8 @@ class AppServiceProvider extends ServiceProvider
             ->searchDebounce('200ms')
             ->filtersTriggerAction(fn (Action $action): Action => $action->button()->label(__('ui.filter_button')))
             ->toggleColumnsTriggerAction(fn (Action $action): Action => $action->button()->label(__('ui.columns_button'))));
+
+        Gate::policy(Export::class, ExportPolicy::class);
 
         // İK ekranı Çalışanlarım izinlerini kullanır; rol formunda ikinci bir izin satırı açılmasın.
         config()->push('filament-shield.exclude.resources', 'DepartmentStaffResource');

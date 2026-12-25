@@ -41,8 +41,9 @@ return Application::configure(basePath: dirname(__DIR__))
             ->timezone(config('app.timezone', 'UTC'))
             ->withoutOverlapping();
 
+        // İşten ayrılanın panel erişimi buna bağlı; rapor senkronuyla aynı dakikaya denk gelmez
         $schedule->command('employee:daily')
-            ->everyOddHour()
+            ->cron('7,22,37,52 * * * *')
             ->timezone(config('app.timezone', 'UTC'))
             ->onSuccess(function () {
                 info('Personel veri senkronizasyonu başarıyla tamamlandı.');

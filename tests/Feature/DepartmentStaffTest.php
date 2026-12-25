@@ -7,7 +7,7 @@ use App\Enums\ManagerTypeEnum;
 use App\Filament\Resources\DepartmentStaffResource;
 use App\Filament\Resources\DepartmentStaffResource\Pages\ListDepartmentStaff;
 use App\Filament\Resources\DepartmentStaffResource\Pages\ViewDepartmentStaff;
-use App\Filament\Resources\DepartmentStaffResource\RelationManagers\CardReportsRelationManager;
+use App\Filament\Resources\EmployeeResource\RelationManagers\CardReportsRelationManager;
 use App\Filament\Resources\StaffResource;
 use App\Filament\Resources\StaffResource\Pages\ListStaff;
 use App\Models\Department;

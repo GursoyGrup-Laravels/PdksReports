@@ -186,3 +186,15 @@ html:not(.dark) a.fi-wi-stats-overview-stat:hover { box-shadow: 0 0 0 1px #b8c4d
     .pdks-bolumler li { grid-template-columns: 1fr auto; gap: .25rem 1rem; }
     .pdks-bolumler .pdks-cubuk { grid-row: 2; grid-column: 1 / -1; }
 }
+
+/* Personel sayfası */
+.pdks-kisi-ozet .pdks-gunler { min-height: 10rem; }
+.pdks-olculer { margin-top: .5rem; }
+.pdks-olculer > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .125rem 1rem; padding: .75rem 0; border-top: 1px solid var(--pdks-line); }
+.pdks-olculer > div:first-child { border-top: 0; }
+.pdks-olculer > div:last-child { padding-bottom: 0; }
+.dark .pdks-olculer > div { border-color: rgba(255, 255, 255, .08); }
+.pdks-olculer dt { color: #55617a; font-size: .875rem; }
+.dark .pdks-olculer dt { color: #a3adc0; }
+.pdks-olculer dd { font-size: 1.0625rem; font-weight: 600; }
+@media (min-width: 1024px) { .pdks-ozet .pdks-kisi-ozet { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); } }

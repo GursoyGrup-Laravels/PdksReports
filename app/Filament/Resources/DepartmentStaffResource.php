@@ -8,7 +8,6 @@ use App\Filament\Actions\AssignManagersAction;
 use App\Filament\Actions\ExportGuard;
 use App\Filament\Exports\DepartmentStaffExporter;
 use App\Filament\Resources\DepartmentStaffResource\Pages;
-use App\Filament\Resources\DepartmentStaffResource\RelationManagers;
 use App\Models\Department;
 use App\Models\Employee;
 use App\Models\Manager;
@@ -76,14 +75,20 @@ class DepartmentStaffResource extends Resource
      */
     public static function withManagers(Builder $query, User $user): Builder
     {
-        return $query->with([
-            'department',
-            'latestReport',
+        return $query->with(['department', 'latestReport', ...static::visibleManagerRelations($user)]);
+    }
+
+    /**
+     * @return array<string, \Closure>
+     */
+    private static function visibleManagerRelations(User $user): array
+    {
+        return [
             'staffs' => fn ($query) => $query
                 ->whereHas('manager', fn (Builder $query) => $query->where('type', ManagerTypeEnum::MANAGER))
                 ->with('manager.employee')
                 ->withExists(['manager as is_manager_visible' => fn (Builder $query) => AuthorizedManagerScope::apply($query, $user)]),
-        ]);
+        ];
     }
 
     /**
@@ -91,6 +96,11 @@ class DepartmentStaffResource extends Resource
      */
     public static function managerNames(Employee $employee): array
     {
+        // Livewire kaydı yeniden yüklediğinde görünürlük bilgisi kaybolur; eksikse baştan sorulur
+        if (! $employee->relationLoaded('staffs') || $employee->staffs->contains(fn (Staff $staff): bool => ! array_key_exists('is_manager_visible', $staff->getAttributes()))) {
+            $employee->load(static::visibleManagerRelations(auth()->user()));
+        }
+
         return $employee->staffs
             ->map(fn (Staff $staff): string => $staff->is_manager_visible
                 ? $staff->manager->employee?->full_name ?? '-'
@@ -199,7 +209,7 @@ class DepartmentStaffResource extends Resource
     public static function getRelations(): array
     {
         return [
-            RelationManagers\CardReportsRelationManager::class,
+            ...EmployeeResource::getRelations(),
         ];
     }
 

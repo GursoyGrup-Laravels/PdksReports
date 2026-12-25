@@ -2,7 +2,9 @@
 
 namespace App\Filament\Resources\UserResource\Pages;
 
+use App\Enums\PanelAccessEnum;
 use App\Filament\Resources\UserResource;
+use App\Models\User;
 use Filament\Actions;
 use Filament\Infolists;
 use Filament\Infolists\Infolist;
@@ -15,6 +17,8 @@ class ViewUser extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            UserResource::decisionAction(Actions\Action::make('keepAccessOpen'), true),
+            UserResource::decisionAction(Actions\Action::make('closeAccess'), false),
             Actions\EditAction::make(),
             Actions\DeleteAction::make()
                 ->requiresConfirmation(),
@@ -64,6 +68,11 @@ class ViewUser extends ViewRecord
                                     ->label(__('ui.status'))
                                     ->badge()
                                     ->placeholder('-'),
+                                Infolists\Components\TextEntry::make('panel_access')
+                                    ->label(__('ui.panel_access'))
+                                    ->state(fn (User $record): PanelAccessEnum => $record->panelAccess())
+                                    ->helperText(fn (User $record): ?string => $record->panelAccessReason())
+                                    ->badge(),
                                 Infolists\Components\TextEntry::make('roles.name')
                                     ->label(__('ui.roles'))
                                     ->icon('heroicon-o-shield-check')
