@@ -177,7 +177,7 @@ class StaffResource extends Resource
                         $managers = \App\Models\Manager::with('user')
                             ->whereHas('staffs')
                             ->get();
-                        return $managers->pluck('user.name', 'id')->toArray();
+                        return $managers->pluck('user.name', 'id')->filter()->toArray();
                     }),
                 Tables\Filters\SelectFilter::make('employee.status')
                     ->label(__('ui.status'))

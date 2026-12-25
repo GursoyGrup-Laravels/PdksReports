@@ -226,11 +226,13 @@ class DepartmentStaffResource extends Resource
         return UserAccess::listsStaffByDepartment(auth()->user()) && auth()->user()->can('view_any_staff');
     }
 
+    /**
+     * Her satırda birkaç kez çağrıldığı için sorgu yapmaz: kayıtlar getEloquentQuery() ile yetkiden geçmiş gelir,
+     * ekranın İK'ya özel olduğunu sayfalar denetler.
+     */
     public static function canView(Model $record): bool
     {
-        return static::canViewAny()
-            && auth()->user()->can('view_staff')
-            && AuthorizedEmployeeScope::apply(Employee::query(), auth()->user())->whereKey($record->getKey())->exists();
+        return auth()->user()->can('view_staff');
     }
 
     public static function canCreate(): bool

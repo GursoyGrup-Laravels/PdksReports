@@ -91,6 +91,26 @@ class DepartmentStaffTest extends TestCase
         $this->assertSame([], $this->listed());
     }
 
+    public function test_query_count_does_not_grow_with_the_list(): void
+    {
+        $count = function (): int {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            Livewire::test(ListDepartmentStaff::class)->assertOk();
+
+            return count(DB::getQueryLog());
+        };
+        $few = $count();
+
+        foreach (range(1, 7) as $i) {
+            $employee = Employee::create(['emp_code' => "yeni{$i}", 'department_id' => $this->departments['A']->id, 'first_name' => 'Yeni', 'last_name' => (string) $i, 'status' => 0]);
+            Staff::create(['manager_id' => $this->bossA->id, 'employee_id' => $employee->id, 'created_by' => 1]);
+        }
+
+        $this->assertLessThanOrEqual($few + 3, $count());
+        $this->assertLessThan(60, $few);
+    }
+
     public function test_individually_assigned_people_are_listed_once(): void
     {
         foreach (['a1', 'b1'] as $key) {
@@ -113,6 +133,7 @@ class DepartmentStaffTest extends TestCase
             $this->actingAs($user);
             $this->assertTrue(StaffResource::shouldRegisterNavigation());
             $this->get(DepartmentStaffResource::getUrl())->assertForbidden();
+            $this->get(DepartmentStaffResource::getUrl('view', ['record' => $this->people['a1']]))->assertForbidden();
         }
 
         $this->actingAs($this->user('bossA', 'IK'));
