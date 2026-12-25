@@ -41,7 +41,7 @@ class LatestReports extends BaseWidget
                 ->orderByDesc('last_reading')
                 ->limit(10)
             )
-            ->heading(__('ui.card_reading_list'))
+            ->heading(__('ui.dashboard_latest_readings'))
             ->description(__('ui.last_10_records'))
             ->paginated(false)
             ->columns([
