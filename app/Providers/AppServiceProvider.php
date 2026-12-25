@@ -52,6 +52,9 @@ class AppServiceProvider extends ServiceProvider
             ->filtersTriggerAction(fn (Action $action): Action => $action->button()->label(__('ui.filter_button')))
             ->toggleColumnsTriggerAction(fn (Action $action): Action => $action->button()->label(__('ui.columns_button'))));
 
+        // İK ekranı Çalışanlarım izinlerini kullanır; rol formunda ikinci bir izin satırı açılmasın.
+        config()->push('filament-shield.exclude.resources', 'DepartmentStaffResource');
+
         Infolist::$defaultCurrency = 'TRY';
         Infolist::$defaultDateTimeDisplayFormat = 'd.m.Y H:i';
 

@@ -42,6 +42,14 @@ class Employee extends Model
         return $this->hasMany(Report::class, 'employee_id', 'employee_id');
     }
 
+    /**
+     * Kart kayıtları; reports() ilişkisinin yerel anahtarı employees tablosunda bulunmadığı için ayrı tanımlıdır.
+     */
+    public function cardReports(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Report::class, 'employee_id', 'id')->where('reports.status', ManagerStatusEnum::ACTIVE);
+    }
+
     // Accessor for full name
     /**
      * TC numarasını ilk 3 ve son 3 hanesi görünecek şekilde maskeler.

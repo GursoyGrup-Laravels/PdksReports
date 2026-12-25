@@ -10,6 +10,7 @@ use App\Models\Manager;
 use App\Models\Scopes\AuthorizedStaffScope;
 use App\Models\Staff;
 use App\Models\Scopes\TurkishSearch;
+use App\Models\Scopes\UserAccess;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -41,6 +42,11 @@ class StaffResource extends Resource
     public static function getNavigationGroup(): ?string
     {
         return __('ui.report_management');
+    }
+
+    public static function shouldRegisterNavigation(): bool
+    {
+        return ! UserAccess::listsStaffByDepartment(auth()->user());
     }
 
     public static function getEloquentQuery(): Builder
