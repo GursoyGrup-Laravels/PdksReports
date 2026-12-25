@@ -13,8 +13,10 @@ use App\Services\EmployeeService;
 use Filament\Actions\Exports\Models\Export;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Permission;
@@ -201,5 +203,53 @@ class PanelAccessTest extends TestCase
     private function makeUser(int $employeeId, string $email): User
     {
         return User::create(['employee_id' => $employeeId, 'name' => $email, 'email' => $email, 'password' => 'dogru-sifre', 'status' => 0, 'created_by' => 1]);
+    }
+
+    #[DataProvider('states')]
+    public function test_online_users_follow_the_open_session_and_the_access(int $userStatus, int $employeeStatus, ?bool $decision, PanelAccessEnum $access): void
+    {
+        $this->employee->forceFill(['status' => $employeeStatus])->save();
+        $this->user->forceFill(['status' => $userStatus, 'access_decision' => $decision])->save();
+        $this->openSession($this->user, 20);
+        $online = $access->allowsLogin();
+
+        $this->assertSame($online, User::query()->online()->whereKey($this->user->id)->exists());
+        $this->assertSame($online, User::query()->select('users.*')->withLastActivity()->find($this->user->id)->isOnline());
+    }
+
+    public function test_only_super_admin_sees_who_is_in_the_panel(): void
+    {
+        $away = $this->makeUser(0, 'uzak@example.com');
+        $loggedOut = $this->makeUser(0, 'cikti@example.com');
+        $this->openSession($this->user, 3600);
+        $this->openSession($this->user, 20);
+        $this->openSession($away, 600);
+        $this->openSession(null, 5);
+
+        $this->actingAs($this->admin);
+        Livewire::test(ListUsers::class)
+            ->assertTableColumnStateSet('last_activity', __('ui.online_now'), $this->user->id)
+            ->assertTableColumnStateSet('last_activity', '10 dakika önce', $away->id)
+            ->assertTableColumnStateSet('last_activity', null, $loggedOut->id)
+            ->assertSeeHtml('wire:poll.15s')
+            ->sortTable('last_activity', 'desc')
+            ->assertCanSeeTableRecords([$this->user, $away, $loggedOut], inOrder: true)
+            ->set('activeTab', 'online')
+            ->assertCanSeeTableRecords([$this->user])
+            ->assertCanNotSeeTableRecords([$away, $loggedOut]);
+
+        $viewer = $this->makeUser(0, 'bakan@example.com');
+        $viewer->givePermissionTo('view_any_user', Permission::findOrCreate('view_all_users'));
+        $this->actingAs($viewer);
+        Livewire::test(ListUsers::class)
+            ->assertCanSeeTableRecords([$this->user])
+            ->assertTableColumnHidden('last_activity')
+            ->assertDontSee(__('ui.online_now'))
+            ->assertDontSeeHtml('wire:poll.15s');
+    }
+
+    private function openSession(?User $user, int $secondsAgo): void
+    {
+        DB::table('sessions')->insert(['id' => Str::random(40), 'user_id' => $user?->id, 'payload' => '', 'last_activity' => now()->subSeconds($secondsAgo)->getTimestamp()]);
     }
 }

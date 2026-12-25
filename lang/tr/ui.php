@@ -426,6 +426,8 @@ return [
     'manager_adding_not_allowed' => 'Amir atama yetkiniz yok.',
     'without_manager' => 'Amiri olmayanlar',
     'panel_access' => 'Panel erişimi',
+    'online_status' => 'Son hareket',
+    'online_now' => 'Şu an panelde',
     'panel_access_open' => 'Açık',
     'panel_access_pending' => 'Karar bekliyor',
     'panel_access_closed' => 'Kapalı',
