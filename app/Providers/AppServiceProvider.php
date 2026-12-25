@@ -48,6 +48,7 @@ class AppServiceProvider extends ServiceProvider
         Table::$defaultCurrency = 'TRY';
 
         Table::configureUsing(fn (Table $table): Table => $table
+            ->searchDebounce('200ms')
             ->filtersTriggerAction(fn (Action $action): Action => $action->button()->label(__('ui.filter_button')))
             ->toggleColumnsTriggerAction(fn (Action $action): Action => $action->button()->label(__('ui.columns_button'))));
 

@@ -6,12 +6,13 @@ use App\Enums\ManagerStatusEnum;
 use App\Models\Report;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Cache;
 
 class AuthorizedReportScope
 {
     public static function apply(Builder $query, User $user): Builder
     {
-        if ($user->hasRole('super_admin') || $user->can('view_all_reports')) {
+        if (static::seesEveryone($user)) {
             return $query;
         }
 
@@ -20,6 +21,31 @@ class AuthorizedReportScope
         return $query->where(fn (Builder $query) => $query
             ->whereIn('reports.employee_id', $employeeIds)
             ->orWhereIn('reports.department_id', $departmentIds));
+    }
+
+    public static function seesEveryone(User $user): bool
+    {
+        return $user->hasRole('super_admin') || $user->can('view_all_reports');
+    }
+
+    /**
+     * Filtredeki departman adları. Tüm tabloyu tarayan sorgu yalnızca herkesi görenler için ve ortak
+     * olarak saklanır; kısıtlı kullanıcının listesi her zaman kendi yetkisinden hesaplanır.
+     *
+     * @return array<string, string>
+     */
+    public static function departmentNames(User $user): array
+    {
+        $names = fn (): array => static::apply(Report::query(), $user)
+            ->whereNotNull('department_name')
+            ->distinct()
+            ->orderBy('department_name')
+            ->pluck('department_name', 'department_name')
+            ->toArray();
+
+        return static::seesEveryone($user)
+            ? Cache::remember('report_department_names', now()->addMinutes(10), $names)
+            : $names();
     }
 
     /**

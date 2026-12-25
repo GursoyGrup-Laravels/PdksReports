@@ -13,6 +13,7 @@ use App\Models\Report;
 use App\Models\Scopes\AuthorizedManagerScope;
 use App\Models\Scopes\UserAccess;
 use App\Models\User;
+use App\Models\Scopes\TurkishSearch;
 use Filament\Forms;
 use Filament\Forms\Components\Fieldset;
 use Filament\Forms\Form;
@@ -217,18 +218,14 @@ class ManagerResource extends Resource
                             $direction
                         )
                     )
-                    ->searchable(query: fn ($query, $search) =>
-                        $query->whereHas('employee', fn ($q) =>
-                        $q->whereRaw("CONCAT(first_name, ' ', last_name) LIKE ?", ["%{$search}%"])
-                        )
-                    ),
+                    ->searchable(query: TurkishSearch::in('employee.first_name', 'employee.last_name')),
                 Tables\Columns\TextColumn::make('user.employee.latestReport.department_name')
                     ->label(__('ui.department'))
-                    ->searchable()
+                    ->searchable(query: TurkishSearch::in('user.employee.latestReport.department_name'))
                     ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('user.employee.latestReport.position_name')
                     ->label(__('ui.position'))
-                    ->searchable()
+                    ->searchable(query: TurkishSearch::in('user.employee.latestReport.position_name'))
                     ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('type')
                     ->label(__('ui.type'))
@@ -251,7 +248,7 @@ class ManagerResource extends Resource
                 Tables\Columns\TextColumn::make('createdBy.name')
                     ->visible(fn () => auth()->user()->hasRole('super_admin'))
                     ->label(__('ui.created_by'))
-                    ->searchable()
+                    ->searchable(query: TurkishSearch::in('createdBy.name'))
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('created_at')
@@ -259,7 +256,7 @@ class ManagerResource extends Resource
                     ->dateTime(),
                 Tables\Columns\TextColumn::make('updatedBy.name')
                     ->label(__('ui.updated_by'))
-                    ->searchable()
+                    ->searchable(query: TurkishSearch::in('updatedBy.name'))
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('updated_at')

@@ -11,6 +11,7 @@ use App\Models\Manager;
 use App\Models\Scopes\AuthorizedEmployeeScope;
 use App\Models\Scopes\UserAccess;
 use App\Models\Staff;
+use App\Models\Scopes\TurkishSearch;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -114,7 +115,7 @@ class EmployeeResource extends Resource
                         ->sortable(query: fn(Builder $query, string $direction): Builder =>
                             $query->orderBy('first_name', $direction)->orderBy('last_name', $direction)
                         )
-                        ->searchable(['first_name', 'last_name']),
+                        ->searchable(query: TurkishSearch::in('first_name', 'last_name')),
                 Tables\Columns\TextColumn::make('department.display_name')
                     ->label(__('ui.department'))
                     ->toggleable(),
