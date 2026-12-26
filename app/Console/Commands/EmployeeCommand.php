@@ -2,6 +2,8 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\SystemCheckEnum;
+use App\Services\SystemHealth;
 use Illuminate\Console\Command;
 
 class EmployeeCommand extends Command
@@ -35,10 +37,14 @@ class EmployeeCommand extends Command
 
                 return Command::SUCCESS;
             }
+            SystemHealth::succeeded(SystemCheckEnum::Employees);
             $this->info("✅ Günlük personel tamamlandı. Toplam {$count} kayıt işlendi.");
+
             return Command::SUCCESS;
         } catch (\Throwable $e) {
-            $this->error('❌ Hata: ' . $e->getMessage());
+            SystemHealth::failed(SystemCheckEnum::Employees, $e);
+            $this->error('❌ Hata: '.$e->getMessage());
+
             return Command::FAILURE;
         }
     }

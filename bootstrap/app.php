@@ -3,7 +3,6 @@
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
-use function PHPUnit\Framework\callback;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -23,7 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
             ->onSuccess(callback: function (): void {
                 info(message: 'Rapor senkronizasyonu başarıyla tamamlandı.');
             })
-            ->onFailure(callback: function ():void {
+            ->onFailure(callback: function (): void {
                 info(message: 'Rapor senkronizasyonu başarısız oldu.');
             });
 
@@ -42,6 +41,11 @@ return Application::configure(basePath: dirname(__DIR__))
             ->dailyAt('04:00')
             ->timezone(config('app.timezone', 'UTC'))
             ->withoutOverlapping();
+
+        $schedule->command('system:check')
+            ->cron('3-59/5 * * * *')
+            ->timezone(config('app.timezone', 'UTC'))
+            ->withoutOverlapping(10);
 
         // İşten ayrılanın panel erişimi buna bağlı; rapor senkronuyla aynı dakikaya denk gelmez
         $schedule->command('employee:daily')

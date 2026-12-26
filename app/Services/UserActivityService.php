@@ -27,6 +27,7 @@ class UserActivityService
 
         session()->put(self::SESSION_KEY, [$user->id, now()->getTimestamp()]);
         $this->write($user, false);
+        SystemHealth::runIfSchedulerStopped();
     }
 
     public function signedOut(User $user): void

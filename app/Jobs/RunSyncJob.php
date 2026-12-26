@@ -2,10 +2,12 @@
 
 namespace App\Jobs;
 
+use App\Enums\SystemCheckEnum;
 use App\Models\User;
 use App\Services\EmployeeService;
 use App\Services\ReportService;
 use App\Services\SyncLock;
+use App\Services\SystemHealth;
 use Filament\Notifications\Notification;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -48,7 +50,7 @@ class RunSyncJob implements ShouldQueue
             Log::info('Panelden senkron başladı', ['gorev' => $this->task, 'kullanici' => $this->userId]);
 
             $body = match ($this->task) {
-                self::EMPLOYEES => __('ui.sync_employees_done', ['count' => $employees->employeeService()]),
+                self::EMPLOYEES => $this->syncEmployees($employees),
                 self::REPORTS => $this->syncReports($reports),
                 self::IMPORT_PREVIEW => $this->preview($reports),
                 self::IMPORT_WRITE => $this->write($reports),
@@ -95,10 +97,20 @@ class RunSyncJob implements ShouldQueue
         }
     }
 
+    private function syncEmployees(EmployeeService $employees): string
+    {
+        $count = $employees->employeeService();
+        SystemHealth::succeeded(SystemCheckEnum::Employees);
+
+        return __('ui.sync_employees_done', ['count' => $count]);
+    }
+
     private function syncReports(ReportService $reports): string
     {
         $today = $reports->reportsDailyService();
+        SystemHealth::reportsReceived($today);
         $recent = $reports->syncRecent();
+        SystemHealth::succeeded(SystemCheckEnum::RecentReports);
 
         return __('ui.sync_reports_done', ['today' => $today, 'added' => $recent['eklenen'], 'completed' => $recent['tamamlanan']]);
     }

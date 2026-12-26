@@ -2,6 +2,8 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\SystemCheckEnum;
+use App\Services\SystemHealth;
 use Illuminate\Console\Command;
 
 class ReportDailyCommand extends Command
@@ -35,10 +37,14 @@ class ReportDailyCommand extends Command
 
                 return Command::SUCCESS;
             }
+            SystemHealth::reportsReceived($count);
             $this->info("✅ Günlük rapor tamamlandı. Toplam {$count} kayıt işlendi.");
+
             return Command::SUCCESS;
         } catch (\Throwable $e) {
-            $this->error('❌ Hata: ' . $e->getMessage());
+            SystemHealth::failed(SystemCheckEnum::Reports, $e);
+            $this->error('❌ Hata: '.$e->getMessage());
+
             return Command::FAILURE;
         }
     }

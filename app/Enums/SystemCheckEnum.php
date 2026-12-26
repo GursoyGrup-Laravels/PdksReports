@@ -1,0 +1,61 @@
+<?php
+
+namespace App\Enums;
+
+/**
+ * Durduğunda haber verilen otomatik işler.
+ */
+enum SystemCheckEnum: string
+{
+    case Reports = 'reports';
+    case Employees = 'employees';
+    case RecentReports = 'recent_reports';
+    case ExportQueue = 'export_queue';
+    case ExportPrune = 'export_prune';
+
+    public function label(): string
+    {
+        return __("ui.system_check_{$this->value}");
+    }
+
+    public function problem(): string
+    {
+        return __("ui.system_check_{$this->value}_problem");
+    }
+
+    public function impact(): string
+    {
+        return __("ui.system_check_{$this->value}_impact");
+    }
+
+    public function fixed(): string
+    {
+        return __("ui.system_check_{$this->value}_fixed");
+    }
+
+    /**
+     * Bu süre boyunca hiç başarılı olmazsa durmuş sayılır; tek aksama uyarı sebebi değildir.
+     */
+    public function allowedMinutes(): int
+    {
+        return match ($this) {
+            self::Reports => 20,
+            self::Employees => 45,
+            self::ExportQueue => 10,
+            self::RecentReports, self::ExportPrune => 26 * 60,
+        };
+    }
+
+    /**
+     * Gecede bir çalışan iş aynı gün yeniden denenmez; ilk hatada haber verilir.
+     */
+    public function runsNightly(): bool
+    {
+        return in_array($this, [self::RecentReports, self::ExportPrune], true);
+    }
+
+    public function readsFromPdks(): bool
+    {
+        return in_array($this, [self::Reports, self::Employees, self::RecentReports], true);
+    }
+}
