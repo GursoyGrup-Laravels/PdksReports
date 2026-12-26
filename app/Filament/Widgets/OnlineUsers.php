@@ -3,14 +3,19 @@
 namespace App\Filament\Widgets;
 
 use App\Filament\Resources\UserResource;
+use App\Models\Scopes\AuthorizedUserScope;
+use App\Models\User;
 use Filament\Widgets\Widget;
+use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Locked;
 
 /**
- * Şu an panelde olan diğer kullanıcılar; kişisel bilgi olduğu için yalnızca super_admin görür.
+ * Şu an panelde olan diğer kullanıcılar; kişisel bilgi olduğu için yalnızca super_admin ve ayrıca izin verilenler görür.
  */
 class OnlineUsers extends Widget
 {
+    public const PERMISSION = 'view_online_users';
+
     public const LIMIT = 11;
 
     protected static string $view = 'filament.widgets.online-users';
@@ -26,7 +31,7 @@ class OnlineUsers extends Widget
 
     public static function canView(): bool
     {
-        return UserResource::seesActivity();
+        return auth()->user()->hasRole('super_admin') || auth()->user()->can(self::PERMISSION);
     }
 
     public function mount(): void
@@ -54,7 +59,17 @@ class OnlineUsers extends Widget
 
     private function currentIds(): string
     {
-        return UserResource::getEloquentQuery()->online()->orderBy('id')->pluck('id')->implode(',');
+        return $this->online()->orderBy('id')->pluck('id')->implode(',');
+    }
+
+    /**
+     * İzin bütün kullanıcıları kapsar; kullanıcı listesindeki kapsamdan bağımsızdır.
+     */
+    private function online(): Builder
+    {
+        return User::query()
+            ->whereKeyNot([auth()->id(), AuthorizedUserScope::PHANTOM_USER_ID])
+            ->online();
     }
 
     /**
@@ -62,12 +77,13 @@ class OnlineUsers extends Widget
      */
     protected function getViewData(): array
     {
-        $users = UserResource::getEloquentQuery()->online()->with('roles')->orderBy('name')->get();
+        $users = $this->online()->with('roles')->orderBy('name')->get();
+        $listUrl = UserResource::seesActivity() && UserResource::canViewAny() ? UserResource::getUrl('index', ['activeTab' => 'online']) : null;
 
         return [
             'total' => $users->count(),
-            'users' => $users->take(self::LIMIT),
-            'listUrl' => UserResource::canViewAny() ? UserResource::getUrl('index', ['activeTab' => 'online']) : null,
+            'users' => $listUrl ? $users->take(self::LIMIT) : $users,
+            'listUrl' => $listUrl,
         ];
     }
 }

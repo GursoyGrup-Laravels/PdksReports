@@ -17,7 +17,7 @@ class RoleScreenTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const CUSTOM = ['export_reports', 'export_staff', 'import_reports', 'sync_employees', 'sync_reports', 'view_all_employees', 'view_all_managers', 'view_all_reports', 'view_all_staff', 'view_all_users', 'view_tc_no'];
+    private const CUSTOM = ['export_reports', 'export_staff', 'import_reports', 'sync_employees', 'sync_reports', 'view_all_employees', 'view_all_managers', 'view_all_reports', 'view_all_staff', 'view_all_users', 'view_online_users', 'view_tc_no'];
 
     private Role $superAdmin;
 

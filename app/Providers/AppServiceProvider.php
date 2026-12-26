@@ -75,7 +75,7 @@ class AppServiceProvider extends ServiceProvider
 
         // İK ekranı Çalışanlarım izinlerini kullanır; rol formunda ikinci bir izin satırı açılmasın.
         config()->push('filament-shield.exclude.resources', 'DepartmentStaffResource');
-        // Bu kartlar kendi kurallarıyla açılır, rol formunda ayrıca izin istemez
+        // Bu kartların izni "Ek izinler"dedir ya da herkese açıktır, rol formunda ikinci bir kutu açılmasın
         config()->push('filament-shield.exclude.widgets', 'OnlineUsers');
         config()->push('filament-shield.exclude.widgets', 'SystemStatus');
         config()->push('filament-shield.exclude.widgets', 'TodaySummary');
