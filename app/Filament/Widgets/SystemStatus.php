@@ -12,7 +12,7 @@ class SystemStatus extends Widget
 {
     protected static string $view = 'filament.widgets.system-status';
 
-    protected static ?int $sort = 60;
+    protected static ?int $sort = 40;
 
     protected int|string|array $columnSpan = 'full';
 
@@ -30,6 +30,6 @@ class SystemStatus extends Widget
     {
         $statuses = rescue(fn () => SystemHealth::statuses(), collect());
 
-        return ['statuses' => $statuses, 'broken' => $statuses->where('broken', true)->count()];
+        return ['statuses' => $statuses, 'broken' => $statuses->where('broken', true)];
     }
 }
