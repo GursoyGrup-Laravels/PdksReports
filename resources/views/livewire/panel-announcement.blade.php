@@ -19,7 +19,14 @@
             </div>
 
             <div class="pdks-duyuru-govde">
-                <h2 id="pdks-duyuru-baslik">{{ $announcement->title }}</h2>
+                <span class="pdks-duyuru-simge" aria-hidden="true">
+                    @if ($symbol = $announcement->symbol())
+                        {{ $symbol }}
+                    @else
+                        <x-filament::icon icon="heroicon-o-megaphone" />
+                    @endif
+                </span>
+                <h2 id="pdks-duyuru-baslik">{{ $announcement->titleWithoutSymbol() }}</h2>
                 <div class="pdks-duyuru-metin">{{ str($announcement->body)->sanitizeHtml()->toHtmlString() }}</div>
                 <button type="button" x-on:click="close()" autofocus>{{ __('ui.announcement_button') }}</button>
             </div>

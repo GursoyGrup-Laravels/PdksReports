@@ -161,4 +161,23 @@ class PanelAnnouncementTest extends TestCase
         $this->assertModelMissing($announcement);
         $this->assertSame(0, DB::table('announcement_reads')->count());
     }
+
+    public function test_a_symbol_at_the_start_of_the_title_is_shown_separately(): void
+    {
+        $cases = [
+            '🔐 Şifre Yenileme' => ['🔐', 'Şifre Yenileme'],
+            '⚠️ Dikkat' => ['⚠️', 'Dikkat'],
+            'Paneliniz yenilendi' => [null, 'Paneliniz yenilendi'],
+            'Şifre 🔐' => [null, 'Şifre 🔐'],
+            '2027 takvimi' => [null, '2027 takvimi'],
+            '🔐' => [null, '🔐'],
+        ];
+
+        foreach ($cases as $title => [$symbol, $text]) {
+            $announcement = new Announcement(['title' => (string) $title]);
+
+            $this->assertSame($symbol, $announcement->symbol());
+            $this->assertSame($text, $announcement->titleWithoutSymbol());
+        }
+    }
 }

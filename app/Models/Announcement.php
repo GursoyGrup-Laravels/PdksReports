@@ -53,6 +53,19 @@ class Announcement extends Model
         $query->whereDoesntHave('readers', fn (Builder $query) => $query->whereKey($user->getKey()));
     }
 
+    /**
+     * Başlığın başına yazılan simge; pencerede başlıktan ayrı, rozet içinde gösterilir.
+     */
+    public function symbol(): ?string
+    {
+        return preg_match('/^[\x{2190}-\x{2BFF}\x{1F000}-\x{1FAFF}][\x{FE0F}\x{200D}\x{2190}-\x{2BFF}\x{1F000}-\x{1FAFF}]*(?=\s*\S)/u', $this->title, $match) ? $match[0] : null;
+    }
+
+    public function titleWithoutSymbol(): string
+    {
+        return trim(mb_substr($this->title, mb_strlen((string) $this->symbol())));
+    }
+
     public function getStatusAttribute(): AnnouncementStatusEnum
     {
         return match (true) {
