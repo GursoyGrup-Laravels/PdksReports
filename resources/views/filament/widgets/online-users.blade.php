@@ -17,13 +17,9 @@
                         </span>
                     </li>
                 @endforeach
-                @if ($total > $users->count() || $listUrl)
+                @if ($listUrl)
                     <li class="pdks-canli-tumu" wire:key="cevrimici-tumu">
-                        @if ($listUrl)
-                            <a href="{{ $listUrl }}">{{ $total > $users->count() ? __('ui.online_more_link', ['count' => $total - $users->count()]) : __('ui.dashboard_show_all') }}</a>
-                        @else
-                            <span class="pdks-not">{{ __('ui.online_more', ['count' => $total - $users->count()]) }}</span>
-                        @endif
+                        <a href="{{ $listUrl }}">{{ $total > $users->count() ? __('ui.online_more_link', ['count' => $total - $users->count()]) : __('ui.dashboard_show_all') }}</a>
                     </li>
                 @endif
             </ul>

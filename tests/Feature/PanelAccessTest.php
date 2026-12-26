@@ -308,6 +308,29 @@ class PanelAccessTest extends TestCase
         $card->call('refreshOnline')->assertForbidden();
     }
 
+    public function test_the_permission_opens_the_online_card_but_nothing_else(): void
+    {
+        foreach (range(1, 14) as $number) {
+            $this->recordActivity($this->makeUser(0, "kalabalik{$number}@example.com"), 5);
+        }
+
+        $viewer = $this->makeUser(0, 'izinli@example.com');
+        $viewer->assignRole(Role::create(['name' => 'Panel takibi'])->givePermissionTo(OnlineUsers::PERMISSION, 'view_any_user'));
+        $this->recordActivity($viewer, 5);
+        $this->actingAs($viewer);
+
+        $this->get('/')->assertOk()->assertSeeLivewire(OnlineUsers::class);
+        $card = Livewire::test(OnlineUsers::class)->assertSee(__('ui.online_count', ['count' => 14]))->assertDontSee('activeTab=online', false);
+        $this->assertCount(14, $card->viewData('users'));
+        $this->assertFalse($card->viewData('users')->contains($viewer));
+
+        Livewire::test(ListUsers::class)->assertTableColumnHidden('last_seen_at')->assertCountTableRecords(0);
+
+        $viewer->roles->first()->revokePermissionTo(OnlineUsers::PERMISSION);
+        $this->actingAs($viewer->fresh());
+        $card->call('refreshOnline')->assertForbidden();
+    }
+
     public function test_login_page_visits_and_logout_are_recorded(): void
     {
         $row = fn (): ?object => DB::table('user_activities')->where('user_id', $this->user->id)->first();
