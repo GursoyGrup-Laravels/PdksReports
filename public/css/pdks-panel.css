@@ -200,3 +200,15 @@ html:not(.dark) a.fi-wi-stats-overview-stat:hover { box-shadow: 0 0 0 1px #b8c4d
 .dark .pdks-olculer dt { color: #a3adc0; }
 .pdks-olculer dd { font-size: 1.0625rem; font-weight: 600; }
 @media (min-width: 1024px) { .pdks-ozet .pdks-kisi-ozet { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); } }
+
+/* Genel Bakış: şu an panelde olanlar */
+.pdks-kutu .pdks-cevrimici-baslik { display: flex; align-items: center; gap: .5rem; }
+.pdks-cevrimici-baslik .pdks-not { font-weight: 400; }
+.pdks-nokta { width: .625rem; height: .625rem; border-radius: 50%; background: #a3adc0; }
+.pdks-nokta-acik { background: #16a34a; box-shadow: 0 0 0 .25rem rgba(22, 163, 74, .16); }
+.pdks-cevrimici { display: flex; flex-wrap: wrap; align-items: center; gap: .875rem 2rem; margin-top: .875rem; }
+.pdks-cevrimici li { display: flex; align-items: center; gap: .625rem; min-width: 0; line-height: 1.25rem; }
+.pdks-cevrimici b { display: block; font-weight: 600; }
+.pdks-bas-harf { display: grid; flex-shrink: 0; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: #e6edf8; color: #2456a6; font-size: .8125rem; font-weight: 700; }
+.dark .pdks-bas-harf { background: rgba(91, 143, 224, .2); color: #a9c6f5; }
+@media (max-width: 639px) { .pdks-cevrimici { display: grid; } }

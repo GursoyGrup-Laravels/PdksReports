@@ -7,6 +7,7 @@ use App\Enums\PanelAccessEnum;
 use App\Filament\Pages\Auth\Login;
 use App\Filament\Resources\UserResource;
 use App\Filament\Resources\UserResource\Pages\ListUsers;
+use App\Filament\Widgets\OnlineUsers;
 use App\Models\Employee;
 use App\Models\User;
 use App\Services\EmployeeService;
@@ -268,6 +269,33 @@ class PanelAccessTest extends TestCase
 
         $this->travel(61)->seconds();
         $this->assertTrue($redrawn());
+    }
+
+    public function test_dashboard_shows_super_admin_who_is_online(): void
+    {
+        $this->actingAs($this->admin);
+        $card = Livewire::test(OnlineUsers::class)->assertSee(__('ui.online_nobody'));
+        $this->assertArrayNotHasKey('html', $card->call('refreshOnline')->effects);
+
+        $this->openSession($this->user, 5);
+        $card->call('refreshOnline')->assertSee($this->user->name)->assertSee(__('ui.online_count', ['count' => 1]));
+
+        $this->employee->forceFill(['status' => 100])->save();
+        $card->call('refreshOnline')->assertDontSee($this->user->name);
+    }
+
+    public function test_others_neither_see_nor_can_call_the_online_card(): void
+    {
+        $this->actingAs($this->admin);
+        $card = Livewire::test(OnlineUsers::class);
+
+        $viewer = $this->makeUser(0, 'bakan@example.com');
+        $viewer->givePermissionTo('view_any_user', Permission::findOrCreate('view_all_users'));
+        $this->actingAs($viewer);
+
+        $this->assertFalse(OnlineUsers::canView());
+        $this->get('/')->assertOk()->assertDontSeeLivewire(OnlineUsers::class);
+        $card->call('refreshOnline')->assertForbidden();
     }
 
     private function openSession(?User $user, int $secondsAgo): void

@@ -190,6 +190,13 @@ class User extends Authenticatable implements FilamentUser
             && $this->panelAccess()->allowsLogin();
     }
 
+    public function initials(): string
+    {
+        $words = preg_split('/\s+/u', trim($this->name), -1, PREG_SPLIT_NO_EMPTY);
+
+        return mb_substr($words[0] ?? '', 0, 1).(count($words) > 1 ? mb_substr(end($words), 0, 1) : '');
+    }
+
     public function accessDecidedBy(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(User::class, 'access_decided_by');
