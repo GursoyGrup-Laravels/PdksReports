@@ -224,3 +224,10 @@ html:not(.dark) a.fi-wi-stats-overview-stat:hover { box-shadow: 0 0 0 1px #b8c4d
 .pdks-bas-harf { display: grid; flex-shrink: 0; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: #e6edf8; color: #2456a6; font-size: .8125rem; font-weight: 700; }
 .dark .pdks-bas-harf { background: rgba(91, 143, 224, .2); color: #a9c6f5; }
 @media (max-width: 639px) { .pdks-cevrimici { display: grid; } }
+
+/* Genel Bakış: otomatik işler */
+.pdks-nokta-sorun { background: #dc2626; box-shadow: 0 0 0 .25rem rgba(220, 38, 38, .16); }
+.pdks-cevrimici .pdks-sorun { flex-basis: 100%; padding: .75rem 1rem; border-radius: .5rem; background: #fdf0f0; }
+.pdks-sorun b { color: #b91c1c; }
+.dark .pdks-cevrimici .pdks-sorun { background: rgba(220, 38, 38, .14); }
+.dark .pdks-sorun b { color: #fca5a5; }
