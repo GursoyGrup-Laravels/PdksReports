@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Filament\Pages\Auth\EditProfile;
 use App\Filament\Pages\Auth\Login;
+use App\Http\Middleware\RecordUserActivity;
 use App\Filament\Widgets\VehicleOverview;
 use App\Filament\Widgets\VisitorCardOverview;
 use Filament\Http\Middleware\Authenticate;
@@ -80,6 +81,7 @@ class DashboardPanelProvider extends PanelProvider
                 SubstituteBindings::class,
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
+                RecordUserActivity::class,
             ])
             ->plugins([
                 FilamentShieldPlugin::make(),

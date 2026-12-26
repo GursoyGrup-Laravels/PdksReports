@@ -12,7 +12,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        //
+        // Livewire istekleri (giriş, bildirim yoklaması) bu gruptan geçer; panel sayfaları DashboardPanelProvider'dan
+        $middleware->web(append: \App\Http\Middleware\RecordUserActivity::class);
     })
     ->withSchedule(callback: function (\Illuminate\Console\Scheduling\Schedule $schedule): void {
         $schedule->command('report:daily')

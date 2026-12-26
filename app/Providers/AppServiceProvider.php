@@ -6,7 +6,9 @@ use App\Filament\Exports\Downloaders\PreparedXlsxDownloader;
 use App\Filament\Exports\Downloaders\RetainedCsvDownloader;
 use App\Jobs\CompleteExportWhenFilesReady;
 use App\Jobs\CreateXlsxFileOnce;
+use App\Models\User;
 use App\Policies\ExportPolicy;
+use App\Services\UserActivityService;
 use BezhanSalleh\FilamentLanguageSwitch\LanguageSwitch;
 use Filament\Actions\Exports\Downloaders\CsvDownloader;
 use Filament\Actions\Exports\Downloaders\XlsxDownloader;
@@ -17,7 +19,9 @@ use Filament\Infolists\Infolist;
 use Filament\Support\Facades\FilamentView;
 use Filament\Tables\Actions\Action;
 use Filament\Tables\Table;
+use Illuminate\Auth\Events\Logout;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Number;
@@ -56,6 +60,12 @@ class AppServiceProvider extends ServiceProvider
             ->toggleColumnsTriggerAction(fn (Action $action): Action => $action->button()->label(__('ui.columns_button'))));
 
         Gate::policy(Export::class, ExportPolicy::class);
+
+        Event::listen(function (Logout $event): void {
+            if ($event->user instanceof User) {
+                app(UserActivityService::class)->signedOut($event->user);
+            }
+        });
 
         // İK ekranı Çalışanlarım izinlerini kullanır; rol formunda ikinci bir izin satırı açılmasın.
         config()->push('filament-shield.exclude.resources', 'DepartmentStaffResource');

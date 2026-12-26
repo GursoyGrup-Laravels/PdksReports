@@ -7,16 +7,17 @@ use App\Enums\PanelAccessEnum;
 use App\Filament\Pages\Auth\Login;
 use App\Filament\Resources\UserResource;
 use App\Filament\Resources\UserResource\Pages\ListUsers;
+use App\Filament\Widgets\OnlineUsers;
 use App\Models\Employee;
 use App\Models\User;
 use App\Services\EmployeeService;
+use App\Services\UserActivityService;
 use Filament\Actions\Exports\Models\Export;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Str;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Permission;
@@ -210,7 +211,7 @@ class PanelAccessTest extends TestCase
     {
         $this->employee->forceFill(['status' => $employeeStatus])->save();
         $this->user->forceFill(['status' => $userStatus, 'access_decision' => $decision])->save();
-        $this->openSession($this->user, 20);
+        $this->recordActivity($this->user, 20);
         $online = $access->allowsLogin();
 
         $this->assertSame($online, User::query()->online()->whereKey($this->user->id)->exists());
@@ -221,18 +222,16 @@ class PanelAccessTest extends TestCase
     {
         $away = $this->makeUser(0, 'uzak@example.com');
         $loggedOut = $this->makeUser(0, 'cikti@example.com');
-        $this->openSession($this->user, 3600);
-        $this->openSession($this->user, 20);
-        $this->openSession($away, 600);
-        $this->openSession(null, 5);
+        $this->recordActivity($this->user, 20);
+        $this->recordActivity($away, 600);
 
         $this->actingAs($this->admin);
         Livewire::test(ListUsers::class)
-            ->assertTableColumnStateSet('last_activity', __('ui.online_now'), $this->user->id)
-            ->assertTableColumnStateSet('last_activity', '10 dakika önce', $away->id)
-            ->assertTableColumnStateSet('last_activity', null, $loggedOut->id)
+            ->assertTableColumnStateSet('last_seen_at', __('ui.online_now'), $this->user->id)
+            ->assertTableColumnStateSet('last_seen_at', '10 dakika önce', $away->id)
+            ->assertTableColumnStateSet('last_seen_at', null, $loggedOut->id)
             ->assertSeeHtml('wire:poll.5s')
-            ->sortTable('last_activity', 'desc')
+            ->sortTable('last_seen_at', 'desc')
             ->assertCanSeeTableRecords([$this->user, $away, $loggedOut], inOrder: true)
             ->set('activeTab', 'online')
             ->assertCanSeeTableRecords([$this->user])
@@ -243,7 +242,7 @@ class PanelAccessTest extends TestCase
         $this->actingAs($viewer);
         Livewire::test(ListUsers::class)
             ->assertCanSeeTableRecords([$this->user])
-            ->assertTableColumnHidden('last_activity')
+            ->assertTableColumnHidden('last_seen_at')
             ->assertDontSee(__('ui.online_now'))
             ->assertDontSeeHtml('wire:poll.5s');
     }
@@ -257,12 +256,12 @@ class PanelAccessTest extends TestCase
 
         $this->assertFalse($redrawn());
 
-        $this->openSession($this->user, 0);
+        $this->recordActivity($this->user, 0);
         $this->assertTrue($redrawn());
-        $page->assertTableColumnStateSet('last_activity', __('ui.online_now'), $this->user->id);
+        $page->assertTableColumnStateSet('last_seen_at', __('ui.online_now'), $this->user->id);
         $this->assertFalse($redrawn());
 
-        DB::table('sessions')->delete();
+        DB::table('user_activities')->delete();
         $this->assertTrue($redrawn());
         $this->assertFalse($redrawn());
 
@@ -270,8 +269,83 @@ class PanelAccessTest extends TestCase
         $this->assertTrue($redrawn());
     }
 
-    private function openSession(?User $user, int $secondsAgo): void
+    public function test_dashboard_shows_super_admin_who_is_online(): void
     {
-        DB::table('sessions')->insert(['id' => Str::random(40), 'user_id' => $user?->id, 'payload' => '', 'last_activity' => now()->subSeconds($secondsAgo)->getTimestamp()]);
+        $this->actingAs($this->admin);
+        $card = Livewire::test(OnlineUsers::class)->assertSee(__('ui.online_nobody'));
+        $this->assertArrayNotHasKey('html', $card->call('refreshOnline')->effects);
+
+        $this->recordActivity($this->user, 5);
+        $card->call('refreshOnline')->assertSee($this->user->name)->assertSee(__('ui.online_count', ['count' => 1]));
+
+        $this->employee->forceFill(['status' => 100])->save();
+        $card->call('refreshOnline')->assertDontSee($this->user->name);
+    }
+
+    public function test_others_neither_see_nor_can_call_the_online_card(): void
+    {
+        $this->actingAs($this->admin);
+        $card = Livewire::test(OnlineUsers::class);
+
+        $viewer = $this->makeUser(0, 'bakan@example.com');
+        $viewer->givePermissionTo('view_any_user', Permission::findOrCreate('view_all_users'));
+        $this->actingAs($viewer);
+
+        $this->assertFalse(OnlineUsers::canView());
+        $this->get('/')->assertOk()->assertDontSeeLivewire(OnlineUsers::class);
+        $card->call('refreshOnline')->assertForbidden();
+    }
+
+    public function test_login_page_visits_and_logout_are_recorded(): void
+    {
+        $row = fn (): ?object => DB::table('user_activities')->where('user_id', $this->user->id)->first();
+        $online = fn (): bool => User::query()->online()->whereKey($this->user->id)->exists();
+
+        $this->get('/login')->assertOk();
+        $this->assertSame(0, DB::table('user_activities')->count());
+
+        $this->actingAs($this->user)->get('/')->assertOk();
+        $this->assertTrue($online());
+        $first = $row()->last_seen_at;
+
+        $this->travel(UserActivityService::WRITE_EVERY_SECONDS - 5)->seconds();
+        $this->get('/')->assertOk();
+        $this->assertSame($first, $row()->last_seen_at);
+
+        $this->travel(10)->seconds();
+        $this->get('/')->assertOk();
+        $this->assertNotSame($first, $row()->last_seen_at);
+        $this->assertSame(1, DB::table('user_activities')->count());
+
+        $this->post(route('filament.dashboard.auth.logout'))->assertRedirect();
+        $this->assertFalse($online());
+        $this->assertNotNull($row()->last_seen_at);
+
+        $this->actingAs($this->user)->get('/')->assertOk();
+        $this->assertTrue($online());
+
+        $this->travel(User::ONLINE_SECONDS + 1)->seconds();
+        $this->assertFalse($online());
+    }
+
+    public function test_panel_keeps_working_when_the_activity_cannot_be_written(): void
+    {
+        $attempts = 0;
+        DB::connection()->beforeExecuting(function (string $query) use (&$attempts): void {
+            if (str_contains($query, 'user_activities')) {
+                $attempts++;
+
+                throw new \RuntimeException('yazılamadı');
+            }
+        });
+
+        $this->actingAs($this->user)->get('/')->assertOk();
+        $this->post(route('filament.dashboard.auth.logout'))->assertRedirect();
+        $this->assertSame(2, $attempts);
+    }
+
+    private function recordActivity(User $user, int $secondsAgo): void
+    {
+        DB::table('user_activities')->updateOrInsert(['user_id' => $user->id], ['last_seen_at' => now()->subSeconds($secondsAgo), 'signed_out' => false]);
     }
 }

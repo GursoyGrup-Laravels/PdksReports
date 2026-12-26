@@ -155,23 +155,21 @@ class User extends Authenticatable implements FilamentUser
             ->whereHas('employee', fn (Builder $query): Builder => $query->where('status', ManagerStatusEnum::UNDEFINED));
     }
 
-    /**
-     * Açık oturumlardaki son hareketi last_activity olarak ekler; çıkış yapanın veya oturumu silinenin değeri boştur.
-     */
     public function scopeWithLastActivity(Builder $query): Builder
     {
-        return $query->addSelect([
-            'last_activity' => DB::table('sessions')->selectRaw('max(last_activity)')->whereColumn('sessions.user_id', 'users.id'),
-        ]);
+        $activity = fn (string $column): \Illuminate\Database\Query\Builder => DB::table('user_activities')->select($column)->whereColumn('user_activities.user_id', 'users.id');
+
+        return $query->addSelect(['last_seen_at' => $activity('last_seen_at'), 'signed_out' => $activity('signed_out')])
+            ->withCasts(['last_seen_at' => 'datetime', 'signed_out' => 'boolean']);
     }
 
     public function scopeOnline(Builder $query): Builder
     {
         return $query->where('status', ManagerStatusEnum::ACTIVE)
-            ->whereIn('id', DB::table('sessions')
+            ->whereIn('id', DB::table('user_activities')
                 ->select('user_id')
-                ->whereNotNull('user_id')
-                ->where('last_activity', '>=', now()->subSeconds(static::ONLINE_SECONDS)->getTimestamp()))
+                ->where('signed_out', false)
+                ->where('last_seen_at', '>=', now()->subSeconds(static::ONLINE_SECONDS)))
             ->where(fn (Builder $query): Builder => $query
                 ->whereDoesntHave('employee')
                 ->orWhereHas('employee', fn (Builder $query): Builder => $query->where('status', ManagerStatusEnum::ACTIVE))
@@ -185,9 +183,17 @@ class User extends Authenticatable implements FilamentUser
      */
     public function isOnline(): bool
     {
-        return $this->last_activity !== null
-            && (int) $this->last_activity >= now()->subSeconds(static::ONLINE_SECONDS)->getTimestamp()
+        return $this->last_seen_at !== null
+            && ! $this->signed_out
+            && $this->last_seen_at->gte(now()->subSeconds(static::ONLINE_SECONDS))
             && $this->panelAccess()->allowsLogin();
+    }
+
+    public function initials(): string
+    {
+        $words = preg_split('/\s+/u', trim($this->name), -1, PREG_SPLIT_NO_EMPTY);
+
+        return mb_substr($words[0] ?? '', 0, 1).(count($words) > 1 ? mb_substr(end($words), 0, 1) : '');
     }
 
     public function accessDecidedBy(): \Illuminate\Database\Eloquent\Relations\BelongsTo
