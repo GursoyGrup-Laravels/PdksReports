@@ -25,7 +25,6 @@ use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class UserResource extends Resource
@@ -342,12 +341,12 @@ class UserResource extends Resource
                     ->label(__('ui.name'))
                     ->weight(FontWeight::SemiBold)
                     ->searchable(query: TurkishSearch::in('name')),
-                Tables\Columns\TextColumn::make('last_activity')
+                Tables\Columns\TextColumn::make('last_seen_at')
                     ->visible(fn (): bool => static::seesActivity())
                     ->label(__('ui.online_status'))
                     ->state(fn (User $record): ?string => match (true) {
                         $record->isOnline() => __('ui.online_now'),
-                        $record->last_activity !== null => Carbon::createFromTimestamp((int) $record->last_activity)->diffForHumans(),
+                        $record->last_seen_at !== null => $record->last_seen_at->diffForHumans(),
                         default => null,
                     })
                     ->placeholder('-')
