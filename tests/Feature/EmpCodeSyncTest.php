@@ -51,6 +51,28 @@ class EmpCodeSyncTest extends TestCase
         $this->assertSame('11111111110', $existing->tc_no);
     }
 
+    public function test_person_removed_from_the_source_loses_access_and_gets_it_back(): void
+    {
+        $this->syncEmployees([$this->person('1', ''), $this->person('2', '')]);
+        $gone = Employee::firstWhere('emp_code', '2');
+        $gone->update(['status' => ManagerStatusEnum::ACTIVE]);
+        $user = User::create(['employee_id' => $gone->id, 'name' => 'x', 'email' => 'x@example.com', 'password' => 'x', 'status' => 0, 'created_by' => 1]);
+        $canLogin = fn (): bool => $user->fresh()->panelAccess()->allowsLogin();
+
+        $this->syncEmployees([$this->person('1', '')]);
+        $this->assertTrue($canLogin());
+        $this->assertNull(Employee::firstWhere('emp_code', '1')->missing_since);
+
+        $this->travel(Employee::MISSING_GRACE_MINUTES)->minutes();
+        $this->syncEmployees([$this->person('1', '')]);
+        $this->assertFalse($canLogin());
+        $this->assertSame(__('ui.panel_access_reason_missing'), $user->fresh()->panelAccessReason());
+        $this->assertSame(ManagerStatusEnum::ACTIVE, $gone->refresh()->status);
+
+        $this->syncEmployees([$this->person('1', ''), $this->person('2', '')]);
+        $this->assertNull($gone->refresh()->missing_since);
+    }
+
     public function test_shared_tc_is_never_guessed_until_linked_manually(): void
     {
         $existing = $this->employee('11111111110');

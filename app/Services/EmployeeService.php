@@ -93,6 +93,8 @@ class EmployeeService
             }
         }
 
+        $this->markMissing($employees);
+
         if ($skipped['emp_code_yok'] || $skipped['tc_cakismasi'] || $skipped['hata']) {
             Log::warning('Personel senkronizasyonunda atlanan kayıtlar', $skipped);
         }
@@ -123,6 +125,19 @@ class EmployeeService
         if ($current >= 20 && $incoming < $current / 2) {
             throw new \Exception("Personel listesi beklenmedik: aktif {$current} kişiden {$incoming} kişiye düşüyor, uygulanmadı.");
         }
+    }
+
+    /**
+     * PDKS'den tamamen silinen kişi listede hiç gelmez ve son durumuyla (çoğunlukla Aktif) kalır; burada işaretlenir.
+     *
+     * @param  list<array<string, mixed>>  $employees
+     */
+    private function markMissing(array $employees): void
+    {
+        $codes = collect($employees)->map(fn (array $data): string => trim((string) ($data['emp_code'] ?? '')))->filter(fn (string $code): bool => $code !== '')->unique()->values();
+
+        Employee::query()->whereNotNull('missing_since')->whereIn('emp_code', $codes)->toBase()->update(['missing_since' => null]);
+        Employee::query()->whereNull('missing_since')->whereNotNull('emp_code')->whereNotIn('emp_code', $codes)->toBase()->update(['missing_since' => now()]);
     }
 
     /**

@@ -73,6 +73,7 @@ class User extends Authenticatable implements FilamentUser
             'is_manager' => BooleanStatusEnum::class,
             'access_decision' => 'boolean',
             'access_decided_at' => 'datetime',
+            'invited_at' => 'datetime',
         ];
     }
 
@@ -96,6 +97,10 @@ class User extends Authenticatable implements FilamentUser
     protected static function booted(): void
     {
         static::updating(function (User $user): void {
+            if ($user->isDirty('password')) {
+                $user->invited_at = null;
+            }
+
             if ($user->isDirty('employee_id')) {
                 $user->forceFill(['access_decision' => null, 'access_decided_by' => null, 'access_decided_at' => null]);
             }
@@ -111,6 +116,10 @@ class User extends Authenticatable implements FilamentUser
             return PanelAccessEnum::Closed;
         }
 
+        if ($this->hasLostEmployee()) {
+            return PanelAccessEnum::Closed;
+        }
+
         return match ($this->employee?->status) {
             null, ManagerStatusEnum::ACTIVE => PanelAccessEnum::Open,
             ManagerStatusEnum::INACTIVE => PanelAccessEnum::Closed,
@@ -122,10 +131,22 @@ class User extends Authenticatable implements FilamentUser
         };
     }
 
+    /**
+     * Bağlı olduğu personel silinmiş ya da PDKS listesinden çıkmışsa kişi ayrılmış sayılır.
+     */
+    public function hasLostEmployee(): bool
+    {
+        return $this->employee_id > 0 && ($this->employee === null || $this->employee->isMissingFromSource());
+    }
+
     public function panelAccessReason(): ?string
     {
         if ($this->status !== ManagerStatusEnum::ACTIVE) {
             return __('ui.panel_access_reason_user');
+        }
+
+        if ($this->hasLostEmployee()) {
+            return __('ui.panel_access_reason_missing');
         }
 
         return match ($this->employee?->status) {
@@ -152,7 +173,7 @@ class User extends Authenticatable implements FilamentUser
     {
         return $query->where('status', ManagerStatusEnum::ACTIVE)
             ->whereNull('access_decision')
-            ->whereHas('employee', fn (Builder $query): Builder => $query->where('status', ManagerStatusEnum::UNDEFINED));
+            ->whereHas('employee', fn (Builder $query): Builder => $query->inSource()->where('status', ManagerStatusEnum::UNDEFINED));
     }
 
     public function scopeWithLastActivity(Builder $query): Builder
@@ -171,10 +192,10 @@ class User extends Authenticatable implements FilamentUser
                 ->where('signed_out', false)
                 ->where('last_seen_at', '>=', now()->subSeconds(static::ONLINE_SECONDS)))
             ->where(fn (Builder $query): Builder => $query
-                ->whereDoesntHave('employee')
-                ->orWhereHas('employee', fn (Builder $query): Builder => $query->where('status', ManagerStatusEnum::ACTIVE))
+                ->where('employee_id', '<=', 0)
+                ->orWhereHas('employee', fn (Builder $query): Builder => $query->inSource()->where('status', ManagerStatusEnum::ACTIVE))
                 ->orWhere(fn (Builder $query): Builder => $query
-                    ->whereHas('employee', fn (Builder $query): Builder => $query->where('status', ManagerStatusEnum::UNDEFINED))
+                    ->whereHas('employee', fn (Builder $query): Builder => $query->inSource()->where('status', ManagerStatusEnum::UNDEFINED))
                     ->where(fn (Builder $query): Builder => $query->whereNull('access_decision')->orWhere('access_decision', true))));
     }
 

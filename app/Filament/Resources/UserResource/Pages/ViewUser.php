@@ -19,6 +19,7 @@ class ViewUser extends ViewRecord
         return [
             UserResource::decisionAction(Actions\Action::make('keepAccessOpen'), true),
             UserResource::decisionAction(Actions\Action::make('closeAccess'), false),
+            UserResource::passwordLinkAction(Actions\Action::make('sendPasswordLink')),
             Actions\EditAction::make(),
             Actions\DeleteAction::make()
                 ->requiresConfirmation(),

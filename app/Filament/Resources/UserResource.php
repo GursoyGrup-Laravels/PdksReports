@@ -14,6 +14,7 @@ use App\Models\Scopes\AuthorizedUserScope;
 use App\Models\Scopes\UserAccess;
 use App\Models\User;
 use App\Models\Scopes\TurkishSearch;
+use App\Services\PasswordLinkService;
 use Filament\Actions\MountableAction;
 use Filament\Forms;
 use Filament\Forms\Components\Fieldset;
@@ -26,6 +27,8 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rules\Password as PasswordRule;
+use Illuminate\Validation\Rules\Unique;
 
 class UserResource extends Resource
 {
@@ -138,6 +141,33 @@ class UserResource extends Resource
 //        });
 //    }
 
+    /**
+     * @template T of MountableAction
+     *
+     * @param  T  $action
+     * @return T
+     */
+    public static function passwordLinkAction(MountableAction $action): MountableAction
+    {
+        return $action
+            ->label(fn (User $record): string => $record->invited_at ? __('ui.invite_resend') : __('ui.password_link_send'))
+            ->icon('heroicon-o-envelope')
+            ->visible(fn (User $record): bool => ! $record->is(auth()->user())
+                && static::canEdit($record)
+                && $record->panelAccess()->allowsLogin())
+            ->requiresConfirmation()
+            ->modalHeading(fn (User $record): string => $record->name)
+            ->modalDescription(fn (User $record): string => __('ui.password_link_confirm', ['email' => $record->email]))
+            ->action(fn (User $record) => static::notifyPasswordLinkResult($record, app(PasswordLinkService::class)->send($record)));
+    }
+
+    public static function notifyPasswordLinkResult(User $record, bool $sent): void
+    {
+        $sent
+            ? Notification::make()->title(__('ui.password_link_sent', ['email' => $record->email]))->success()->send()
+            : Notification::make()->title(__('ui.password_link_failed'))->body(__('ui.password_link_failed_body'))->danger()->persistent()->send();
+    }
+
     protected static ?int $navigationSort = 300;
 
     public static function form(Form $form): Form
@@ -202,10 +232,12 @@ class UserResource extends Resource
                                     ->maxLength(50)
                                     ->rule('email')
                                     //->readOnly()
+                                    ->unique(table: User::class, ignoreRecord: true, modifyRuleUsing: fn (Unique $rule): Unique => $rule->withoutTrashed())
                                     ->dehydrated()
                                     ->validationMessages([
                                         'email' => __('ui.email_invalid'),
                                         'required' => __('ui.required'),
+                                        'unique' => __('ui.email_taken'),
                                     ])
                                     ->required(),
                                 Forms\Components\TextInput::make('email')
@@ -308,7 +340,8 @@ class UserResource extends Resource
                                             ->prefixIcon('heroicon-o-lock-closed')
                                             ->password()
                                             ->revealable()
-                                            ->minLength(8)
+                                            ->rule(PasswordRule::default())
+                                            ->helperText(__('ui.password_rules'))
                                             ->nullable(),
                                         Forms\Components\TextInput::make('new_password_confirmation')
                                             ->hiddenLabel()
@@ -340,6 +373,7 @@ class UserResource extends Resource
                 Tables\Columns\TextColumn::make('name')
                     ->label(__('ui.name'))
                     ->weight(FontWeight::SemiBold)
+                    ->description(fn (User $record): ?string => $record->invited_at ? __('ui.invite_pending', ['time' => $record->invited_at->diffForHumans()]) : null)
                     ->searchable(query: TurkishSearch::in('name')),
                 Tables\Columns\TextColumn::make('last_seen_at')
                     ->visible(fn (): bool => static::seesActivity())
@@ -436,6 +470,7 @@ class UserResource extends Resource
                     Tables\Actions\ViewAction::make(),
                     static::decisionAction(Tables\Actions\Action::make('keepAccessOpen'), true),
                     static::decisionAction(Tables\Actions\Action::make('closeAccess'), false),
+                    static::passwordLinkAction(Tables\Actions\Action::make('sendPasswordLink')),
                     Tables\Actions\EditAction::make(),
                     Tables\Actions\DeleteAction::make()
                         ->requiresConfirmation(),

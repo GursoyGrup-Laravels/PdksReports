@@ -8,6 +8,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Form;
 use Filament\Pages\Page;
 use Filament\Pages\Auth\EditProfile as BaseEditProfile;
+use Illuminate\Validation\Rules\Password as PasswordRule;
 
 class EditProfile extends BaseEditProfile
 {
@@ -61,12 +62,13 @@ class EditProfile extends BaseEditProfile
             ->prefixIcon('heroicon-o-lock-closed')
             ->password()
             ->revealable()
-            ->minLength(8)
+            ->rule(PasswordRule::default())
+            ->helperText(__('ui.password_rules'))
             ->maxLength(255)
+            ->live(debounce: 500)
             ->dehydrated(fn ($state): bool => filled($state))
             ->validationMessages([
                 'required' => __('validation.required', ['attribute' => __('ui.password')]),
-                'min' => __('validation.min.string', ['attribute' => __('ui.password'), 'min' => 8]),
                 'max' => __('validation.max.string', ['attribute' => __('ui.password'), 'max' => 255]),
             ]);
     }
@@ -87,6 +89,25 @@ class EditProfile extends BaseEditProfile
             ]);
     }
 
+    /**
+     * Açık bırakılan bir ekrandan başkası şifreyi değiştiremesin.
+     */
+    protected function getCurrentPasswordFormComponent(): Component
+    {
+        return TextInput::make('current_password')
+            ->label(__('ui.current_password'))
+            ->prefixIcon('heroicon-o-key')
+            ->password()
+            ->revealable()
+            ->requiredWith('password')
+            ->currentPassword()
+            ->dehydrated(false)
+            ->validationMessages([
+                'required_with' => __('ui.current_password_required'),
+                'current_password' => __('ui.current_password_wrong'),
+            ]);
+    }
+
     public function form(Form $form): Form
     {
         return $form
@@ -101,6 +122,7 @@ class EditProfile extends BaseEditProfile
                     ->heading(__('ui.set_new_password'))
                     ->description(__('ui.leave_blank_if_not_changing'))
                     ->schema([
+                        $this->getCurrentPasswordFormComponent()->columnSpanFull(),
                         $this->getPasswordFormComponent(),
                         $this->getPasswordConfirmationFormComponent(),
                     ])
