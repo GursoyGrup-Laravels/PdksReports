@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'export_just_ready' => 'Hazır, bildirimden indirin',
+    'export_just_ready_hint' => 'Raporunuz az önce hazırlandı. Üstteki zile tıklayıp indirebilirsiniz.',
     'export_running' => 'Hazırlanıyor…',
     'export_running_xlsx' => 'Excel hazırlanıyor…',
     'export_running_progress' => 'Hazırlanıyor %:percent · :remaining',
@@ -424,6 +426,8 @@ return [
     'manager_adding_not_allowed' => 'Amir atama yetkiniz yok.',
     'without_manager' => 'Amiri olmayanlar',
     'panel_access' => 'Panel erişimi',
+    'online_status' => 'Son hareket',
+    'online_now' => 'Şu an panelde',
     'panel_access_open' => 'Açık',
     'panel_access_pending' => 'Karar bekliyor',
     'panel_access_closed' => 'Kapalı',

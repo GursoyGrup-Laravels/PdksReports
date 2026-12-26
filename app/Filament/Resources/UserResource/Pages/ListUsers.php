@@ -29,6 +29,14 @@ class ListUsers extends ListRecords
         $tabs['all'] = Tab::make(__('ui.all'))
             ->badge($count());
 
+        if (UserResource::seesActivity()) {
+            $tabs['online'] = Tab::make(__('ui.online_now'))
+                ->badge(UserResource::getEloquentQuery()->online()->count())
+                ->badgeIcon('heroicon-m-signal')
+                ->badgeColor('success')
+                ->modifyQueryUsing(fn ($query) => $query->online());
+        }
+
         $tabs['active'] = Tab::make(__('ui.active'))
             ->badge($count(ManagerStatusEnum::ACTIVE))
             ->badgeIcon('heroicon-o-check-circle')

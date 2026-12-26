@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Permission\Traits\HasRoles;
 use Filament\Models\Contracts\FilamentUser;
@@ -22,6 +23,11 @@ class User extends Authenticatable implements FilamentUser
     use HasFactory, Notifiable;
     use SoftDeletes;
     use HasRoles;
+
+    /**
+     * Açık ve görünen her panel sekmesi 30 saniyede bir sunucuya uğrar; bu süre içinde uğrayan panelde sayılır.
+     */
+    public const ONLINE_SECONDS = 90;
 
     /**
      * The attributes that are mass assignable.
@@ -147,6 +153,41 @@ class User extends Authenticatable implements FilamentUser
         return $query->where('status', ManagerStatusEnum::ACTIVE)
             ->whereNull('access_decision')
             ->whereHas('employee', fn (Builder $query): Builder => $query->where('status', ManagerStatusEnum::UNDEFINED));
+    }
+
+    /**
+     * Açık oturumlardaki son hareketi last_activity olarak ekler; çıkış yapanın veya oturumu silinenin değeri boştur.
+     */
+    public function scopeWithLastActivity(Builder $query): Builder
+    {
+        return $query->addSelect([
+            'last_activity' => DB::table('sessions')->selectRaw('max(last_activity)')->whereColumn('sessions.user_id', 'users.id'),
+        ]);
+    }
+
+    public function scopeOnline(Builder $query): Builder
+    {
+        return $query->where('status', ManagerStatusEnum::ACTIVE)
+            ->whereIn('id', DB::table('sessions')
+                ->select('user_id')
+                ->whereNotNull('user_id')
+                ->where('last_activity', '>=', now()->subSeconds(static::ONLINE_SECONDS)->getTimestamp()))
+            ->where(fn (Builder $query): Builder => $query
+                ->whereDoesntHave('employee')
+                ->orWhereHas('employee', fn (Builder $query): Builder => $query->where('status', ManagerStatusEnum::ACTIVE))
+                ->orWhere(fn (Builder $query): Builder => $query
+                    ->whereHas('employee', fn (Builder $query): Builder => $query->where('status', ManagerStatusEnum::UNDEFINED))
+                    ->where(fn (Builder $query): Builder => $query->whereNull('access_decision')->orWhere('access_decision', true))));
+    }
+
+    /**
+     * Erişimi kapatılan kişinin açık kalan sekmesi sunucuya uğramaya devam eder ama panelde sayılmaz.
+     */
+    public function isOnline(): bool
+    {
+        return $this->last_activity !== null
+            && (int) $this->last_activity >= now()->subSeconds(static::ONLINE_SECONDS)->getTimestamp()
+            && $this->panelAccess()->allowsLogin();
     }
 
     public function accessDecidedBy(): \Illuminate\Database\Eloquent\Relations\BelongsTo

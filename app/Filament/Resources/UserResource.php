@@ -25,6 +25,7 @@ use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class UserResource extends Resource
@@ -65,6 +66,14 @@ class UserResource extends Resource
         $count = User::query()->awaitingAccessDecision()->count();
 
         return $count > 0 ? (string) $count : null;
+    }
+
+    /**
+     * Kimin ne zaman panelde olduğu kişisel bilgidir, yalnızca super_admin görür.
+     */
+    public static function seesActivity(): bool
+    {
+        return auth()->user()->hasRole('super_admin');
     }
 
     public static function getNavigationBadgeColor(): string
@@ -326,12 +335,27 @@ class UserResource extends Resource
     {
         return $table
             ->defaultSort('updated_at', 'desc')
+            ->modifyQueryUsing(fn (Builder $query): Builder => static::seesActivity() ? $query->withLastActivity() : $query)
+            ->poll(fn (): ?string => static::seesActivity() ? '15s' : null)
             ->paginated([5, 10, 25, 50])
             ->columns([
                 Tables\Columns\TextColumn::make('name')
                     ->label(__('ui.name'))
                     ->weight(FontWeight::SemiBold)
                     ->searchable(query: TurkishSearch::in('name')),
+                Tables\Columns\TextColumn::make('last_activity')
+                    ->visible(fn (): bool => static::seesActivity())
+                    ->label(__('ui.online_status'))
+                    ->state(fn (User $record): ?string => match (true) {
+                        $record->isOnline() => __('ui.online_now'),
+                        $record->last_activity !== null => Carbon::createFromTimestamp((int) $record->last_activity)->diffForHumans(),
+                        default => null,
+                    })
+                    ->placeholder('-')
+                    ->badge()
+                    ->icon(fn (User $record): ?string => $record->isOnline() ? 'heroicon-m-signal' : null)
+                    ->color(fn (User $record): string => $record->isOnline() ? 'success' : 'gray')
+                    ->sortable(),
                 Tables\Columns\TextColumn::make('phone')
                     ->label(__('ui.phone'))
                     ->searchable(),

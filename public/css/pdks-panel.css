@@ -38,6 +38,8 @@
 .fi-body .fi-sidebar .fi-active > .fi-sidebar-item-button .fi-sidebar-item-icon { color: var(--pdks-gold-light); }
 .fi-body .fi-sidebar .fi-sidebar-item-button .fi-badge { background: rgba(255, 255, 255, .09); color: #dfe4ed; box-shadow: none; --tw-ring-color: transparent; }
 .fi-body .fi-sidebar .fi-sidebar-item-button .fi-badge * { color: inherit; }
+/* İşlem bekleyen sayılar (Filament rengi: warning) */
+.fi-body .fi-sidebar .fi-sidebar-item-button .fi-badge[style*="--warning-"] { background: #f6b93b; color: #121b2d; font-weight: 700; }
 .fi-sidebar .fi-sidebar-item-button:focus-visible { outline: 2px solid var(--pdks-gold-light); outline-offset: -2px; }
 
 /* Üst çubuk ve başlık */
