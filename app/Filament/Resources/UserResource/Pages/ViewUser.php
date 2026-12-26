@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\UserResource\Pages;
 
 use App\Enums\PanelAccessEnum;
+use App\Filament\Resources\RoleResource;
 use App\Filament\Resources\UserResource;
 use App\Models\User;
 use Filament\Actions;
@@ -57,14 +58,14 @@ class ViewUser extends ViewRecord
                                     ->copyable()
                                     ->copyMessage(__('ui.copied_to_clipboard'))
                                     ->placeholder('-'),
-//                                Infolists\Components\TextEntry::make('user.employee.latestReport.department_name')
-//                                    ->label(__('ui.department'))
-//                                    ->icon('heroicon-o-building-office')
-//                                    ->placeholder('-'),
-//                                Infolists\Components\TextEntry::make('user.employee.latestReport.position_name')
-//                                    ->label(__('ui.position'))
-//                                    ->icon('heroicon-o-briefcase')
-//                                    ->placeholder('-'),
+                                //                                Infolists\Components\TextEntry::make('user.employee.latestReport.department_name')
+                                //                                    ->label(__('ui.department'))
+                                //                                    ->icon('heroicon-o-building-office')
+                                //                                    ->placeholder('-'),
+                                //                                Infolists\Components\TextEntry::make('user.employee.latestReport.position_name')
+                                //                                    ->label(__('ui.position'))
+                                //                                    ->icon('heroicon-o-briefcase')
+                                //                                    ->placeholder('-'),
                                 Infolists\Components\TextEntry::make('status')
                                     ->label(__('ui.status'))
                                     ->badge()
@@ -76,6 +77,7 @@ class ViewUser extends ViewRecord
                                     ->badge(),
                                 Infolists\Components\TextEntry::make('roles.name')
                                     ->label(__('ui.roles'))
+                                    ->formatStateUsing(fn (string $state): string => RoleResource::roleLabel($state))
                                     ->icon('heroicon-o-shield-check')
                                     ->iconColor('success')
                                     ->listWithLineBreaks()

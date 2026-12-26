@@ -20,7 +20,7 @@
                         <span class="pdks-bas-harf" aria-hidden="true">{{ $user->initials() }}</span>
                         <span>
                             <b>{{ $user->name }}</b>
-                            <span class="pdks-not">{{ $user->roles->pluck('name')->map(fn (string $name): string => $name === 'super_admin' ? __('ui.super_admin') : $name)->implode(', ') ?: '-' }}</span>
+                            <span class="pdks-not">{{ $user->roles->pluck('name')->map(\App\Filament\Resources\RoleResource::roleLabel(...))->implode(', ') ?: '-' }}</span>
                         </span>
                     </li>
                 @endforeach

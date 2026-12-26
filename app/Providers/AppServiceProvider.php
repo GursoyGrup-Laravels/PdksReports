@@ -75,6 +75,8 @@ class AppServiceProvider extends ServiceProvider
 
         // İK ekranı Çalışanlarım izinlerini kullanır; rol formunda ikinci bir izin satırı açılmasın.
         config()->push('filament-shield.exclude.resources', 'DepartmentStaffResource');
+        // Çevrimiçi kartı izinle açılmaz, yalnızca süper admin görür
+        config()->push('filament-shield.exclude.widgets', 'OnlineUsers');
 
         Infolist::$defaultCurrency = 'TRY';
         Infolist::$defaultDateTimeDisplayFormat = 'd.m.Y H:i';
