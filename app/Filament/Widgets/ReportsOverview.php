@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
- * Genel Bakış özeti. Kişi verisi içeren her sorgu visibleReports() üzerinden geçmelidir.
+ * Genel Bakış'ta günlerin, okutmayanların ve bölümlerin özeti. Kişi verisi içeren her sorgu visibleReports() üzerinden geçmelidir.
  */
 class ReportsOverview extends Widget
 {
@@ -37,13 +37,10 @@ class ReportsOverview extends Widget
 
         return [
             'counts' => $counts,
-            'percent' => $counts['expected'] > 0 ? (int) round($counts['checked'] * 100 / $counts['expected']) : 0,
-            'updatedAt' => $this->lastUpdate(),
             'trend' => $this->trend(),
             'notRead' => $this->today()->whereNull('first_reading')->orderBy('full_name')->limit(self::NOT_READ_LIMIT)->get(['id', 'full_name', 'department_name', 'position_name']),
             'departments' => $this->departments(),
-            'checkedUrl' => $this->listUrl('checked'),
-            'notCheckedUrl' => $this->listUrl('not_checked'),
+            'notCheckedUrl' => ReportResource::todayUrl('not_checked'),
         ];
     }
 
@@ -99,20 +96,5 @@ class ReportsOverview extends Widget
             ->orderByDesc('expected')
             ->orderBy('department_name')
             ->get();
-    }
-
-    /**
-     * Verinin ne kadar güncel olduğunu gösterir; kişi bilgisi içermediği için herkese aynıdır.
-     */
-    private function lastUpdate(): ?CarbonImmutable
-    {
-        $time = Report::query()->where('date', '>=', today())->where('date', '<', today()->addDay())->max('updated_at');
-
-        return $time ? CarbonImmutable::parse($time) : null;
-    }
-
-    private function listUrl(string $tab): ?string
-    {
-        return ReportResource::canViewAny() ? ReportResource::getUrl('index', ['activeTab' => $tab]) : null;
     }
 }

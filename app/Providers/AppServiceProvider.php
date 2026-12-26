@@ -78,6 +78,7 @@ class AppServiceProvider extends ServiceProvider
         // Bu kartlar kendi kurallarıyla açılır, rol formunda ayrıca izin istemez
         config()->push('filament-shield.exclude.widgets', 'OnlineUsers');
         config()->push('filament-shield.exclude.widgets', 'SystemStatus');
+        config()->push('filament-shield.exclude.widgets', 'TodaySummary');
 
         Infolist::$defaultCurrency = 'TRY';
         Infolist::$defaultDateTimeDisplayFormat = 'd.m.Y H:i';

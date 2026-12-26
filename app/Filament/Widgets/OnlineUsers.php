@@ -11,7 +11,7 @@ use Livewire\Attributes\Locked;
  */
 class OnlineUsers extends Widget
 {
-    public const LIMIT = 12;
+    public const LIMIT = 11;
 
     protected static string $view = 'filament.widgets.online-users';
 

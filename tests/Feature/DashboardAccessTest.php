@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\ManagerTypeEnum;
 use App\Filament\Widgets\LatestReports;
 use App\Filament\Widgets\ReportsOverview;
+use App\Filament\Widgets\TodaySummary;
 use App\Models\Department;
 use App\Models\Employee;
 use App\Models\Manager;
@@ -85,7 +86,9 @@ class DashboardAccessTest extends TestCase
         $this->signIn($role, $employee);
         $page = Livewire::test(ReportsOverview::class)->assertOk();
 
-        $this->assertSame(['expected' => count($visible), 'checked' => $checked, 'not_checked' => count($visible) - $checked], $page->viewData('counts'));
+        foreach ([$page, Livewire::test(TodaySummary::class)->assertOk()] as $widget) {
+            $this->assertSame(['expected' => count($visible), 'checked' => $checked, 'not_checked' => count($visible) - $checked], $widget->viewData('counts'));
+        }
         $this->assertSame(count($visible), $page->viewData('trend')->last()['total']);
         $this->assertSame(count($visible), $page->viewData('trend')->sum('total'));
         $this->assertSame($departments, $page->viewData('departments')->mapWithKeys(fn (object $row): array => [$row->name => "{$row->checked}/{$row->expected}"])->all());
@@ -108,7 +111,7 @@ class DashboardAccessTest extends TestCase
 
         foreach (['YokAmir', 'YokIk'] as $key) {
             $this->signIn('basit', $key);
-            $this->assertSame(1, Livewire::test(ReportsOverview::class)->viewData('counts')['expected']);
+            $this->assertSame(1, Livewire::test(TodaySummary::class)->viewData('counts')['expected']);
         }
     }
 
@@ -116,9 +119,10 @@ class DashboardAccessTest extends TestCase
     {
         $this->signIn('basit', 'YokAmir');
         $this->get('/')->assertOk()->assertSee('Merhaba, YokAmir')->assertSee('25 Aralık 2026, Cuma');
-        Livewire::test(ReportsOverview::class)->assertSee('activeTab=not_checked', false)->assertSee('Son güncelleme: bugün 11:40');
+        Livewire::test(TodaySummary::class)->assertSee('activeTab=checked', false)->assertSee('activeTab=not_checked', false)->assertSee('Son güncelleme: bugün 11:40');
 
         $this->actingAs($this->user('yetkisiz', $this->people['YokPersonel']->id));
+        Livewire::test(TodaySummary::class)->assertOk()->assertDontSee('activeTab=', false);
         Livewire::test(ReportsOverview::class)->assertOk()->assertDontSee('activeTab=', false);
     }
 
@@ -127,7 +131,8 @@ class DashboardAccessTest extends TestCase
         $this->travelTo('2027-03-01 08:00:00');
         $this->signIn('super_admin', null);
 
-        Livewire::test(ReportsOverview::class)->assertOk()->assertSee(__('ui.dashboard_no_data_today'))->assertSee('%0');
+        Livewire::test(TodaySummary::class)->assertOk()->assertSee(__('ui.dashboard_no_data_today'))->assertSee('%0');
+        Livewire::test(ReportsOverview::class)->assertOk()->assertSee(__('ui.dashboard_no_data_today'));
     }
 
     private function assertHidden(Testable $page, string $name): void
