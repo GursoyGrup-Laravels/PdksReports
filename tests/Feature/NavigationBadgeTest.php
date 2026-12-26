@@ -7,7 +7,7 @@ use App\Filament\Resources\ManagerResource;
 use App\Filament\Resources\ReportResource;
 use App\Filament\Resources\StaffResource;
 use App\Filament\Resources\UserResource;
-use App\Filament\Widgets\ReportsOverview;
+use App\Filament\Widgets\TodaySummary;
 use App\Models\Employee;
 use App\Models\Manager;
 use App\Models\Staff;
@@ -45,14 +45,14 @@ class NavigationBadgeTest extends TestCase
         $this->assertSame('2 / 3', ReportResource::getNavigationBadge());
         $this->assertSame(['3', '1', '1', null], [EmployeeResource::getNavigationBadge(), StaffResource::getNavigationBadge(), ManagerResource::getNavigationBadge(), UserResource::getNavigationBadge()]);
         $this->assertStringContainsString('4', EmployeeResource::getNavigationBadgeTooltip());
-        Livewire::test(ReportsOverview::class)->assertSee('67')->assertSee(__('ui.dashboard_checked_of', ['count' => 3]));
+        Livewire::test(TodaySummary::class)->assertSee('67')->assertSee(__('ui.dashboard_checked_of', ['count' => 3]));
 
         $this->actingAs($this->user($boss->id, 'b@example.com'));
         $this->assertSame('1 / 2', ReportResource::getNavigationBadge());
 
         $this->actingAs($this->user(0, 'c@example.com'));
         $this->assertNull(ReportResource::getNavigationBadge());
-        Livewire::test(ReportsOverview::class)->assertOk();
+        Livewire::test(TodaySummary::class)->assertOk();
     }
 
     private function employee(string $empCode, int $status = 0): Employee
@@ -69,7 +69,7 @@ class NavigationBadgeTest extends TestCase
     {
         DB::table('reports')->insert([
             'employee_id' => $employee->id,
-            'external_id' => $employee->emp_code . '_' . str_replace('-', '', $date),
+            'external_id' => $employee->emp_code.'_'.str_replace('-', '', $date),
             'date' => $date,
             'status' => $employee->status->value,
             'first_reading' => $read ? "{$date} 09:00:00" : null,

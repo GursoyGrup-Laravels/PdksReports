@@ -237,9 +237,9 @@ class SystemHealthTest extends TestCase
 
         $this->actingAs($this->watcher);
         $this->assertTrue(SystemStatus::canView());
-        Livewire::test(SystemStatus::class)->assertSee('Hepsi çalışıyor')->assertSee('Son çalışma: 12:00');
+        Livewire::test(SystemStatus::class)->assertSee('Her şey yolunda')->assertSee('26.12.2026 12:00');
 
         $this->travel(21)->minutes();
-        Livewire::test(SystemStatus::class)->assertSee('1 sorun var')->assertSee('Kart okutmaları güncellenmiyor');
+        Livewire::test(SystemStatus::class)->assertSee('1 iş durdu')->assertSee('Kart okutmaları güncellenmiyor');
     }
 }

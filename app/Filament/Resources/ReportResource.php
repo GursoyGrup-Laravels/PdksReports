@@ -4,14 +4,13 @@ namespace App\Filament\Resources;
 
 use App\Enums\ManagerStatusEnum;
 use App\Filament\Resources\ReportResource\Pages;
-use App\Filament\Resources\ReportResource\RelationManagers;
 use App\Models\Employee;
 use App\Models\Manager;
 use App\Models\Report;
 use App\Models\Scopes\AuthorizedReportScope;
+use App\Models\Scopes\TurkishSearch;
 use App\Models\Staff;
 use Carbon\Carbon;
-use App\Models\Scopes\TurkishSearch;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -19,9 +18,7 @@ use Filament\Support\Enums\FontWeight;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Facades\Auth;
-use PHPUnit\Util\Filter;
 
 class ReportResource extends Resource
 {
@@ -49,27 +46,27 @@ class ReportResource extends Resource
         return __('ui.report_management');
     }
 
-//    public static function getNavigationBadge(): ?string
-//    {
-//        $hasPermission = auth()->user()->hasRole('super_admin') || auth()->user()->can('view_all_reports');
-//
-//        if ($hasPermission) {
-//            $count = Report::count();
-//            return $count > 0 ? (string)$count : null;
-//        } else {
-//            $manager = Manager::where('employee_id', auth()->user()->employee_id)->first();
-//            if (! $manager) {
-//                return null;
-//            } else {
-//                $employeeIds = Staff::where('manager_id', $manager->id)->pluck('employee_id');
-//                $tcNos = Employee::whereIn('id', $employeeIds)
-//                    ->where('status', ManagerStatusEnum::ACTIVE)
-//                    ->pluck('tc_no');
-//                $count = Report::whereIn('tc_no', $tcNos)->count();
-//                return $count > 0 ? (string)$count : null;
-//            }
-//        }
-//    }
+    //    public static function getNavigationBadge(): ?string
+    //    {
+    //        $hasPermission = auth()->user()->hasRole('super_admin') || auth()->user()->can('view_all_reports');
+    //
+    //        if ($hasPermission) {
+    //            $count = Report::count();
+    //            return $count > 0 ? (string)$count : null;
+    //        } else {
+    //            $manager = Manager::where('employee_id', auth()->user()->employee_id)->first();
+    //            if (! $manager) {
+    //                return null;
+    //            } else {
+    //                $employeeIds = Staff::where('manager_id', $manager->id)->pluck('employee_id');
+    //                $tcNos = Employee::whereIn('id', $employeeIds)
+    //                    ->where('status', ManagerStatusEnum::ACTIVE)
+    //                    ->pluck('tc_no');
+    //                $count = Report::whereIn('tc_no', $tcNos)->count();
+    //                return $count > 0 ? (string)$count : null;
+    //            }
+    //        }
+    //    }
 
     public static function getEloquentQuery(): Builder
     {
@@ -90,6 +87,11 @@ class ReportResource extends Resource
 
     protected static ?int $navigationSort = 2;
 
+    public static function todayUrl(string $tab): ?string
+    {
+        return static::canViewAny() ? static::getUrl('index', ['activeTab' => $tab]) : null;
+    }
+
     public static function form(Form $form): Form
     {
         return $form
@@ -108,13 +110,13 @@ class ReportResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('emp_code')
                     ->label(__('ui.emp_code'))
-                    ->searchable(query: TurkishSearch::whenNumeric(fn (Builder $query, string $search): Builder => $query->where('external_id', 'like', addcslashes($search, '\\%_') . '%')))
+                    ->searchable(query: TurkishSearch::whenNumeric(fn (Builder $query, string $search): Builder => $query->where('external_id', 'like', addcslashes($search, '\\%_').'%')))
                     ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('employee.tc_no')
                     ->visible(fn ($record) => auth()->user()->hasRole('super_admin') || auth()->user()->can('view_tc_no'))
                     ->label(__('ui.tc_no'))
                     ->formatStateUsing(fn (?string $state) => \App\Models\Employee::revealableTcNo($state))
-                    ->searchable(query: TurkishSearch::whenNumeric(fn (Builder $query, string $search): Builder => $query->whereRelation('employee', 'tc_no', 'like', '%' . addcslashes($search, '\\%_') . '%')))
+                    ->searchable(query: TurkishSearch::whenNumeric(fn (Builder $query, string $search): Builder => $query->whereRelation('employee', 'tc_no', 'like', '%'.addcslashes($search, '\\%_').'%')))
                     ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('full_name')
                     ->label(__('ui.full_name'))
@@ -162,15 +164,15 @@ class ReportResource extends Resource
                     ->preload()
                     ->searchable()
                     ->options(fn (): array => AuthorizedReportScope::departmentNames(auth()->user())),
-//                Tables\Filters\SelectFilter::make('department_name')
-//                    ->label(__('ui.department'))
-//                    ->preload()
-//                    ->searchable()
-//                    ->options(fn () => Report::query()
-//                        ->distinct()
-//                        ->pluck('department_name', 'department_name')
-//                        ->toArray()
-//                    ),
+                //                Tables\Filters\SelectFilter::make('department_name')
+                //                    ->label(__('ui.department'))
+                //                    ->preload()
+                //                    ->searchable()
+                //                    ->options(fn () => Report::query()
+                //                        ->distinct()
+                //                        ->pluck('department_name', 'department_name')
+                //                        ->toArray()
+                //                    ),
                 Tables\Filters\SelectFilter::make('status')
                     ->label(__('ui.status'))
                     ->preload()
@@ -212,8 +214,7 @@ class ReportResource extends Resource
                     ->exporter(\App\Filament\Exports\ReportExporter::class)
                     ->job(\App\Jobs\PrepareSortedCsvExport::class)
                     ->chunkSize(1000)
-                    ->modifyQueryUsing(fn (Builder $query) =>
-                    $query->reorder()
+                    ->modifyQueryUsing(fn (Builder $query) => $query->reorder()
                         ->orderBy('department_name')
                         ->orderBy('full_name')
                         ->orderBy('date')

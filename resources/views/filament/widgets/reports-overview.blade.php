@@ -1,29 +1,4 @@
 <x-filament-widgets::widget class="pdks-ozet">
-    <section class="pdks-kutu">
-        <div class="pdks-satir">
-            <h2>{{ __('ui.today') }}</h2>
-            <span class="pdks-not">
-                {{ $updatedAt ? __('ui.dashboard_updated_at', ['time' => $updatedAt->format('H:i')]) : __('ui.dashboard_no_data_today') }}
-            </span>
-        </div>
-
-        <div class="pdks-satir pdks-bugun">
-            <p><strong>{{ $counts['checked'] }}</strong> {{ __('ui.dashboard_checked_of', ['count' => $counts['expected']]) }}</p>
-            <b>%{{ $percent }}</b>
-        </div>
-
-        <div class="pdks-cubuk" aria-hidden="true"><i style="width: {{ $percent }}%"></i></div>
-
-        <div class="pdks-satir">
-            @if ($checkedUrl)
-                <a href="{{ $checkedUrl }}">{{ __('ui.dashboard_show_checked') }}</a>
-                <a href="{{ $notCheckedUrl }}">{{ __('ui.dashboard_not_read_count', ['count' => $counts['not_checked']]) }}</a>
-            @else
-                <span class="pdks-not">{{ __('ui.dashboard_not_read_count', ['count' => $counts['not_checked']]) }}</span>
-            @endif
-        </div>
-    </section>
-
     <div class="pdks-ikili">
         <section class="pdks-kutu pdks-gunler-kutu">
             <h2>

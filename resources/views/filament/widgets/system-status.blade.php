@@ -1,36 +1,42 @@
 <x-filament-widgets::widget>
-    <section class="pdks-kutu" wire:poll.60s>
-        <h2 class="pdks-cevrimici-baslik">
-            <i @class(['pdks-nokta', 'pdks-nokta-acik' => $broken === 0 && $statuses->isNotEmpty(), 'pdks-nokta-sorun' => $broken > 0]) aria-hidden="true"></i>
-            {{ __('ui.system_status') }}
-            @if ($statuses->isNotEmpty())
-                <span class="pdks-not">{{ $broken ? __('ui.system_status_broken', ['count' => $broken]) : __('ui.system_status_ok') }}</span>
-            @endif
-        </h2>
+    <section @class(['pdks-sistem', 'pdks-sistem-sorunlu' => $broken->isNotEmpty()]) wire:poll.60s>
+        <div class="pdks-sistem-ust">
+            <span class="pdks-sistem-isaret" aria-hidden="true">
+                <x-filament::icon :icon="$broken->isEmpty() && $statuses->isNotEmpty() ? 'heroicon-o-shield-check' : 'heroicon-o-exclamation-triangle'" />
+            </span>
+            <div>
+                <p>{{ __('ui.system_status') }}</p>
+                <h2>
+                    @if ($statuses->isEmpty())
+                        {{ __('ui.system_status_unknown') }}
+                    @else
+                        {{ $broken->isEmpty() ? __('ui.system_status_ok') : __('ui.system_status_broken', ['count' => $broken->count()]) }}
+                    @endif
+                </h2>
+            </div>
+        </div>
 
-        @if ($statuses->isEmpty())
-            <p class="pdks-not">{{ __('ui.system_status_unknown') }}</p>
-        @else
-            <ul class="pdks-cevrimici">
-                @foreach ($statuses->sortByDesc('broken') as $status)
-                    <li wire:key="sistem-{{ $status['check']->value }}" @class(['pdks-sorun' => $status['broken']])>
-                        <span>
-                            <b>{{ $status['broken'] ? $status['check']->problem() : $status['check']->label() }}</b>
-                            <span class="pdks-not">
-                                @if ($status['broken'])
-                                    {{ $status['reason'] }} {{ $status['advice'] }}
-                                    @if ($status['last_success_at'])
-                                        {{ __('ui.system_status_last', ['time' => $status['last_success_at']->format('d.m.Y H:i')]) }}
-                                    @endif
-                                @elseif ($status['check'] === \App\Enums\SystemCheckEnum::ExportQueue)
-                                    {{ __('ui.system_status_queue_ok') }}
-                                @elseif ($status['last_success_at'])
-                                    {{ __('ui.system_status_last', ['time' => $status['last_success_at']->format($status['last_success_at']->isToday() ? 'H:i' : 'd.m.Y H:i')]) }}
-                                @else
-                                    {{ __('ui.system_status_no_record') }}
-                                @endif
-                            </span>
+        @foreach ($broken as $status)
+            <div class="pdks-sistem-ayrinti" wire:key="sorun-{{ $status['check']->value }}">
+                <b>{{ $status['check']->problem() }}</b>
+                <span>{{ $status['reason'] }} {{ $status['advice'] }}</span>
+            </div>
+        @endforeach
+
+        @if ($statuses->isNotEmpty())
+            <ul>
+                @foreach ($statuses as $status)
+                    <li wire:key="sistem-{{ $status['check']->value }}" @class(['pdks-sistem-durdu' => $status['broken']])>
+                        <x-filament::icon :icon="$status['check']->icon()" />
+                        <b>{{ $status['check']->label() }}</b>
+                        <span @if ($status['last_success_at']) title="{{ $status['last_success_at']->format('d.m.Y H:i') }}" @endif>
+                            @if ($status['check'] === \App\Enums\SystemCheckEnum::ExportQueue)
+                                {{ $status['broken'] ? __('ui.system_status_queue_stuck') : __('ui.system_status_queue_ok') }}
+                            @else
+                                {{ $status['last_success_at']?->diffForHumans() ?? __('ui.system_status_no_record') }}
+                            @endif
                         </span>
+                        <small>{{ $status['check']->schedule() }}</small>
                     </li>
                 @endforeach
             </ul>

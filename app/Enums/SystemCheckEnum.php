@@ -18,6 +18,22 @@ enum SystemCheckEnum: string
         return __("ui.system_check_{$this->value}");
     }
 
+    public function schedule(): string
+    {
+        return __("ui.system_check_{$this->value}_schedule");
+    }
+
+    public function icon(): string
+    {
+        return match ($this) {
+            self::Reports => 'heroicon-o-clock',
+            self::Employees => 'heroicon-o-users',
+            self::RecentReports => 'heroicon-o-calendar-days',
+            self::ExportQueue => 'heroicon-o-table-cells',
+            self::ExportPrune => 'heroicon-o-archive-box',
+        };
+    }
+
     public function problem(): string
     {
         return __("ui.system_check_{$this->value}_problem");

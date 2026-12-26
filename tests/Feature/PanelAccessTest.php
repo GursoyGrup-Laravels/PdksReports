@@ -282,6 +282,18 @@ class PanelAccessTest extends TestCase
         $card->call('refreshOnline')->assertDontSee($this->user->name);
     }
 
+    public function test_a_crowded_panel_lists_a_few_and_counts_the_rest(): void
+    {
+        foreach (range(1, 14) as $number) {
+            $this->recordActivity($this->makeUser(0, "kalabalik{$number}@example.com"), 5);
+        }
+
+        $this->actingAs($this->admin);
+        $card = Livewire::test(OnlineUsers::class)->assertSee(__('ui.online_count', ['count' => 14]))->assertSee('+3 kişi daha');
+
+        $this->assertCount(OnlineUsers::LIMIT, $card->viewData('users'));
+    }
+
     public function test_others_neither_see_nor_can_call_the_online_card(): void
     {
         $this->actingAs($this->admin);
