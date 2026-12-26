@@ -231,7 +231,7 @@ class PanelAccessTest extends TestCase
             ->assertTableColumnStateSet('last_activity', __('ui.online_now'), $this->user->id)
             ->assertTableColumnStateSet('last_activity', '10 dakika önce', $away->id)
             ->assertTableColumnStateSet('last_activity', null, $loggedOut->id)
-            ->assertSeeHtml('wire:poll.15s')
+            ->assertSeeHtml('wire:poll.5s')
             ->sortTable('last_activity', 'desc')
             ->assertCanSeeTableRecords([$this->user, $away, $loggedOut], inOrder: true)
             ->set('activeTab', 'online')
@@ -245,7 +245,29 @@ class PanelAccessTest extends TestCase
             ->assertCanSeeTableRecords([$this->user])
             ->assertTableColumnHidden('last_activity')
             ->assertDontSee(__('ui.online_now'))
-            ->assertDontSeeHtml('wire:poll.15s');
+            ->assertDontSeeHtml('wire:poll.5s');
+    }
+
+    public function test_the_list_is_redrawn_only_when_someone_enters_or_leaves(): void
+    {
+        $this->travelTo(now()->startOfMinute());
+        $this->actingAs($this->admin);
+        $page = Livewire::test(ListUsers::class);
+        $redrawn = fn (): bool => isset($page->call('refreshActivity')->effects['html']);
+
+        $this->assertFalse($redrawn());
+
+        $this->openSession($this->user, 0);
+        $this->assertTrue($redrawn());
+        $page->assertTableColumnStateSet('last_activity', __('ui.online_now'), $this->user->id);
+        $this->assertFalse($redrawn());
+
+        DB::table('sessions')->delete();
+        $this->assertTrue($redrawn());
+        $this->assertFalse($redrawn());
+
+        $this->travel(61)->seconds();
+        $this->assertTrue($redrawn());
     }
 
     private function openSession(?User $user, int $secondsAgo): void
