@@ -34,6 +34,7 @@ class Employee extends Model
         'is_manager' => BooleanStatusEnum::class,
         'is_staff' => BooleanStatusEnum::class,
         'is_mailable' => BooleanStatusEnum::class,
+        'missing_since' => 'datetime',
     ];
 
     /**
@@ -47,6 +48,26 @@ class Employee extends Model
                     ->update(['access_decision' => null, 'access_decided_by' => null, 'access_decided_at' => null]);
             }
         });
+    }
+
+    /**
+     * Tek bir eksik liste kimsenin erişimini kapatmasın diye bu süre boyunca (en az iki eşitleme) beklenir.
+     */
+    public const MISSING_GRACE_MINUTES = 20;
+
+    /**
+     * PDKS listesinde bulunan (veya yeni kaybolmuş) personel.
+     */
+    public function scopeInSource(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
+    {
+        return $query->where(fn (\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder => $query
+            ->whereNull('employees.missing_since')
+            ->orWhere('employees.missing_since', '>', now()->subMinutes(self::MISSING_GRACE_MINUTES)));
+    }
+
+    public function isMissingFromSource(): bool
+    {
+        return $this->missing_since !== null && $this->missing_since->lte(now()->subMinutes(self::MISSING_GRACE_MINUTES));
     }
 
     //relation with Report model

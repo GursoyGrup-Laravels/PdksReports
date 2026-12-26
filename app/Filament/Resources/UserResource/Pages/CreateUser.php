@@ -6,7 +6,7 @@ use App\Filament\Resources\UserResource;
 use App\Models\Employee;
 use App\Models\Report;
 use App\Models\Scopes\UserAccess;
-use App\Notifications\UserCreated;
+use App\Services\PasswordLinkService;
 use Filament\Actions;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Support\Facades\DB;
@@ -32,19 +32,14 @@ class CreateUser extends CreateRecord
             session()->flash('error', 'Çalışan bulunamadı.');
         }
 
-        // 8 hanelik alfanümerik şifre üret
-        $this->generatedPassword = Str::random(8);
-
-        $data['password'] = $this->generatedPassword;
+        // Kimsenin görmediği geçici değer; kişi şifresini davet bağlantısıyla kendisi belirler
+        $data['password'] = Str::password(40);
 
         return $data;
     }
 
     protected function afterCreate(): void
     {
-        // Filament create işleminden sonra notification gönder
-        $this->record->notify(
-            new UserCreated($this->record, $this->generatedPassword)
-        );
+        UserResource::notifyPasswordLinkResult($this->record, app(PasswordLinkService::class)->invite($this->record));
     }
 }

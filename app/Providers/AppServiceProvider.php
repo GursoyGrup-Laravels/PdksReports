@@ -8,6 +8,7 @@ use App\Jobs\CompleteExportWhenFilesReady;
 use App\Jobs\CreateXlsxFileOnce;
 use App\Models\User;
 use App\Policies\ExportPolicy;
+use App\Services\PasswordLinkService;
 use App\Services\UserActivityService;
 use BezhanSalleh\FilamentLanguageSwitch\LanguageSwitch;
 use Filament\Actions\Exports\Downloaders\CsvDownloader;
@@ -26,6 +27,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Number;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password as PasswordRule;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -60,6 +62,10 @@ class AppServiceProvider extends ServiceProvider
             ->toggleColumnsTriggerAction(fn (Action $action): Action => $action->button()->label(__('ui.columns_button'))));
 
         Gate::policy(Export::class, ExportPolicy::class);
+
+        // Davet ertesi gün de açılabilsin; "Şifremi unuttum" bağlantısının imzası daha kısa sürelidir
+        config(['auth.passwords.users.expire' => PasswordLinkService::INVITE_HOURS * 60]);
+        PasswordRule::defaults(fn (): PasswordRule => PasswordRule::min(10)->mixedCase()->numbers());
 
         Event::listen(function (Logout $event): void {
             if ($event->user instanceof User) {

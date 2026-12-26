@@ -2,8 +2,10 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Pages\Auth\ChoosePassword;
 use App\Filament\Pages\Auth\EditProfile;
 use App\Filament\Pages\Auth\Login;
+use App\Filament\Pages\Auth\RequestPasswordReset;
 use App\Http\Middleware\RecordUserActivity;
 use App\Filament\Widgets\VehicleOverview;
 use App\Filament\Widgets\VisitorCardOverview;
@@ -26,6 +28,7 @@ use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Filament\SpatieLaravelTranslatablePlugin;
 
@@ -38,6 +41,8 @@ class DashboardPanelProvider extends PanelProvider
             ->id('dashboard')
             ->path('')
             ->login(Login::class)
+            ->passwordReset(RequestPasswordReset::class, ChoosePassword::class)
+            ->routes(fn () => Route::get('/sifre-belirle', ChoosePassword::class)->name('password.choose'))
             ->profile(EditProfile::class)
             ->userMenuItems([
                 'profile' => \Filament\Navigation\MenuItem::make()
