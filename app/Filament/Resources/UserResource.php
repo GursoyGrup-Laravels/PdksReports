@@ -51,7 +51,7 @@ class UserResource extends Resource
 
     public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
     {
-        return AuthorizedUserScope::apply(parent::getEloquentQuery(), auth()->user())->with(['employee', 'accessDecidedBy']);
+        return AuthorizedUserScope::apply(parent::getEloquentQuery(), auth()->user())->with(['employee', 'accessDecidedBy', 'managers']);
     }
 
     /**
@@ -336,7 +336,6 @@ class UserResource extends Resource
         return $table
             ->defaultSort('updated_at', 'desc')
             ->modifyQueryUsing(fn (Builder $query): Builder => static::seesActivity() ? $query->withLastActivity() : $query)
-            ->poll(fn (): ?string => static::seesActivity() ? '5s' : null)
             ->paginated([5, 10, 25, 50])
             ->columns([
                 Tables\Columns\TextColumn::make('name')
@@ -484,7 +483,7 @@ class UserResource extends Resource
         // Check if the user is a super admin
         if (auth()->user()->hasRole('super_admin')) {
             // Super admin cannot delete if the user is associated with managers
-            if ($record->managers()->exists()) {
+            if ($record->managers !== null) {
                 return false;
             }
 
@@ -497,7 +496,7 @@ class UserResource extends Resource
         }
 
         // Check if the user is associated with any managers
-        if ($record->managers()->exists()) {
+        if ($record->managers !== null) {
             return false;
         }
 

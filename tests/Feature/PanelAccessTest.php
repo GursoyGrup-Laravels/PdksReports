@@ -248,6 +248,28 @@ class PanelAccessTest extends TestCase
             ->assertDontSeeHtml('wire:poll.5s');
     }
 
+    public function test_the_list_is_redrawn_only_when_someone_enters_or_leaves(): void
+    {
+        $this->travelTo(now()->startOfMinute());
+        $this->actingAs($this->admin);
+        $page = Livewire::test(ListUsers::class);
+        $redrawn = fn (): bool => isset($page->call('refreshActivity')->effects['html']);
+
+        $this->assertFalse($redrawn());
+
+        $this->openSession($this->user, 0);
+        $this->assertTrue($redrawn());
+        $page->assertTableColumnStateSet('last_activity', __('ui.online_now'), $this->user->id);
+        $this->assertFalse($redrawn());
+
+        DB::table('sessions')->delete();
+        $this->assertTrue($redrawn());
+        $this->assertFalse($redrawn());
+
+        $this->travel(61)->seconds();
+        $this->assertTrue($redrawn());
+    }
+
     private function openSession(?User $user, int $secondsAgo): void
     {
         DB::table('sessions')->insert(['id' => Str::random(40), 'user_id' => $user?->id, 'payload' => '', 'last_activity' => now()->subSeconds($secondsAgo)->getTimestamp()]);
