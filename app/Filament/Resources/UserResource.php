@@ -336,7 +336,7 @@ class UserResource extends Resource
         return $table
             ->defaultSort('updated_at', 'desc')
             ->modifyQueryUsing(fn (Builder $query): Builder => static::seesActivity() ? $query->withLastActivity() : $query)
-            ->poll(fn (): ?string => static::seesActivity() ? '15s' : null)
+            ->poll(fn (): ?string => static::seesActivity() ? '5s' : null)
             ->paginated([5, 10, 25, 50])
             ->columns([
                 Tables\Columns\TextColumn::make('name')

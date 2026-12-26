@@ -231,7 +231,7 @@ class PanelAccessTest extends TestCase
             ->assertTableColumnStateSet('last_activity', __('ui.online_now'), $this->user->id)
             ->assertTableColumnStateSet('last_activity', '10 dakika önce', $away->id)
             ->assertTableColumnStateSet('last_activity', null, $loggedOut->id)
-            ->assertSeeHtml('wire:poll.15s')
+            ->assertSeeHtml('wire:poll.5s')
             ->sortTable('last_activity', 'desc')
             ->assertCanSeeTableRecords([$this->user, $away, $loggedOut], inOrder: true)
             ->set('activeTab', 'online')
@@ -245,7 +245,7 @@ class PanelAccessTest extends TestCase
             ->assertCanSeeTableRecords([$this->user])
             ->assertTableColumnHidden('last_activity')
             ->assertDontSee(__('ui.online_now'))
-            ->assertDontSeeHtml('wire:poll.15s');
+            ->assertDontSeeHtml('wire:poll.5s');
     }
 
     private function openSession(?User $user, int $secondsAgo): void
