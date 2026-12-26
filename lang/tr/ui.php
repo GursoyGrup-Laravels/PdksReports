@@ -581,4 +581,9 @@ return [
     'permission_view_all_staff' => 'Tüm çalışan atamalarını gör (sınırsız)',
     'permission_view_all_users' => 'Tüm kullanıcıları gör (sınırsız)',
     'permission_view_tc_no' => 'TC numarasını gör',
+    'announcement_readers_action' => 'Okuyanlar',
+    'announcement_readers_heading' => 'Okuyanlar (:count)',
+    'announcement_unread_heading' => 'Henüz okumayanlar (:count)',
+    'announcement_no_readers' => 'Henüz kimse okumadı.',
+    'announcement_everyone_read' => 'Herkes okudu.',
 ];

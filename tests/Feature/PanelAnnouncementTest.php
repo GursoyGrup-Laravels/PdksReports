@@ -7,12 +7,15 @@ use App\Filament\Resources\AnnouncementResource;
 use App\Filament\Resources\AnnouncementResource\Pages\ManageAnnouncements;
 use App\Livewire\PanelAnnouncement;
 use App\Models\Announcement;
+use App\Models\Employee;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -179,5 +182,38 @@ class PanelAnnouncementTest extends TestCase
             $this->assertSame($symbol, $announcement->symbol());
             $this->assertSame($text, $announcement->titleWithoutSymbol());
         }
+    }
+
+    public function test_the_readers_window_lists_who_has_and_has_not_read_it(): void
+    {
+        $person = fn (string $name, array $attributes = []): User => User::create(['employee_id' => 0, 'name' => $name, 'email' => Str::slug($name).'@example.com', 'password' => 'x', 'status' => 0, 'created_by' => 1, ...$attributes]);
+        $left = Employee::create(['emp_code' => '9', 'first_name' => 'A', 'last_name' => 'B', 'status' => 100]);
+
+        $reader = $person('Okuyan Kişi');
+        $person('Bekleyen Kişi');
+        $person('Kapalı Kullanıcı', ['status' => 100]);
+        $person('Ayrılmış Personel', ['employee_id' => $left->id]);
+        $this->first->readers()->attach($reader, ['read_at' => '2026-12-25 09:05:00']);
+
+        $this->assertSame(['Bekleyen Kişi'], $this->first->nonReaders()->pluck('name')->all());
+
+        Permission::findOrCreate('view_all_users');
+        $this->actingAs($this->user('a@example.com', ['view_any_announcement', 'view_all_users']));
+        Livewire::test(ManageAnnouncements::class)
+            ->mountTableAction('readers', $this->first)
+            ->assertSee('Okuyanlar (1)')
+            ->assertSee('Okuyan Kişi')
+            ->assertSee('25 Aralık 2026 09:05')
+            ->assertSee('Henüz okumayanlar (2)')
+            ->assertSee('Bekleyen Kişi')
+            ->assertDontSee('Kapalı Kullanıcı')
+            ->assertDontSee('Ayrılmış Personel');
+    }
+
+    public function test_readers_are_hidden_from_those_who_may_not_see_all_users(): void
+    {
+        $this->actingAs($this->user('a@example.com', ['view_any_announcement']));
+
+        Livewire::test(ManageAnnouncements::class)->assertTableActionHidden('readers', $this->first);
     }
 }

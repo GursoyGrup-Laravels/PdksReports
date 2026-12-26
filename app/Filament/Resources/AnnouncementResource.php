@@ -9,8 +9,10 @@ use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Support\Enums\FontWeight;
+use Filament\Support\Enums\MaxWidth;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Contracts\View\View;
 
 class AnnouncementResource extends Resource
 {
@@ -99,6 +101,19 @@ class AnnouncementResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->actions([
+                Tables\Actions\Action::make('readers')
+                    ->label(__('ui.announcement_readers_action'))
+                    ->icon('heroicon-o-eye')
+                    ->color('gray')
+                    ->visible(fn (): bool => auth()->user()->hasRole('super_admin') || auth()->user()->can('view_all_users'))
+                    ->modalHeading(fn (Announcement $record): string => $record->title)
+                    ->modalContent(fn (Announcement $record): View => view('filament.announcements.readers', [
+                        'readers' => $record->readers()->orderByPivot('read_at', 'desc')->get(),
+                        'nonReaders' => $record->nonReaders(),
+                    ]))
+                    ->modalWidth(MaxWidth::Large)
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel(__('ui.close')),
                 Tables\Actions\ActionGroup::make([
                     Tables\Actions\ViewAction::make(),
                     Tables\Actions\EditAction::make()
