@@ -44,10 +44,10 @@ return [
     */
 
     'section' => 'Varlıklar',
-    'resources' => 'Kaynaklar',
-    'widgets' => 'Araçlar',
+    'resources' => 'Ekranlar',
+    'widgets' => 'Genel Bakış',
     'pages' => 'Sayfalar',
-    'custom' => 'Özel İzinler',
+    'custom' => 'Ek izinler',
 
     /*
     |--------------------------------------------------------------------------
@@ -64,12 +64,12 @@ return [
     */
 
     'resource_permission_prefixes_labels' => [
-        'view' => 'Görüntüle',
-        'view_any' => 'Herhangi birini görüntüle',
+        'view' => 'Ayrıntıyı aç',
+        'view_any' => 'Listeyi gör',
         'create' => 'Oluştur',
         'update' => 'Güncelle',
         'delete' => 'Sil',
-        'delete_any' => 'Herhangi Birini Sil',
+        'delete_any' => 'Toplu sil',
         'force_delete' => 'Kalıcı Sil',
         'force_delete_any' => 'Herhangi Birini Kalıcı Sil',
         'restore' => 'Geri Yükle',

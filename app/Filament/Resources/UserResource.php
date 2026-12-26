@@ -2,18 +2,15 @@
 
 namespace App\Filament\Resources;
 
-use App\Enums\ActiveStatusEnum;
 use App\Enums\ManagerStatusEnum;
 use App\Enums\PanelAccessEnum;
-use App\Enums\UserStatusEnum;
 use App\Filament\Resources\UserResource\Pages;
 use App\Filament\Resources\UserResource\RelationManagers;
 use App\Models\Employee;
-use App\Models\Report;
 use App\Models\Scopes\AuthorizedUserScope;
+use App\Models\Scopes\TurkishSearch;
 use App\Models\Scopes\UserAccess;
 use App\Models\User;
-use App\Models\Scopes\TurkishSearch;
 use App\Services\PasswordLinkService;
 use Filament\Actions\MountableAction;
 use Filament\Forms;
@@ -29,6 +26,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\Validation\Rules\Unique;
+use Spatie\Permission\Models\Role;
 
 class UserResource extends Resource
 {
@@ -115,31 +113,31 @@ class UserResource extends Resource
             });
     }
 
-//    public static function getNavigationBadge(): ?string
-//    {
-//        if (auth()->user()->hasRole('super_admin') || auth()->user()->can('view_all_users')) {
-//            return static::getModel()::where('id', '>', 1)->where('id', '!=', auth()->id())->count();
-//        } else {
-//            return static::getModel()::where('created_by', auth()->id())->where('id', '>', 1)->count();
-//        }
-//    }
-//
-//    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
-//    {
-//        return parent::getEloquentQuery()->where(function ($query) {
-//
-//            $query
-//                ->where('id', '!=', auth()->id())
-//                ->where('id', '>', 1); // exclude super admin user with ID 1
-//
-//            if (auth()->user()?->hasRole('super_admin') || auth()->user()?->can('view_all_users')
-//            ) {
-//                return $query;
-//            }
-//
-//            return $query->where('created_by', auth()->id());
-//        });
-//    }
+    //    public static function getNavigationBadge(): ?string
+    //    {
+    //        if (auth()->user()->hasRole('super_admin') || auth()->user()->can('view_all_users')) {
+    //            return static::getModel()::where('id', '>', 1)->where('id', '!=', auth()->id())->count();
+    //        } else {
+    //            return static::getModel()::where('created_by', auth()->id())->where('id', '>', 1)->count();
+    //        }
+    //    }
+    //
+    //    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    //    {
+    //        return parent::getEloquentQuery()->where(function ($query) {
+    //
+    //            $query
+    //                ->where('id', '!=', auth()->id())
+    //                ->where('id', '>', 1); // exclude super admin user with ID 1
+    //
+    //            if (auth()->user()?->hasRole('super_admin') || auth()->user()?->can('view_all_users')
+    //            ) {
+    //                return $query;
+    //            }
+    //
+    //            return $query->where('created_by', auth()->id());
+    //        });
+    //    }
 
     /**
      * @template T of MountableAction
@@ -206,13 +204,13 @@ class UserResource extends Resource
                                         $query->whereNotIn('id', $usedEmployeeIds);
 
                                         return $query->get()
-                                            ->mapWithKeys(fn($employee) => [$employee->id => $employee->full_name])
+                                            ->mapWithKeys(fn ($employee) => [$employee->id => $employee->full_name])
                                             ->toArray();
                                     })
                                     ->required()
                                     ->validationMessages([
                                         'required' => __('ui.required'),
-                                        ])
+                                    ])
                                     ->live()
                                     ->afterStateUpdated(function (callable $get, callable $set, $state) {
                                         if ($state) {
@@ -231,7 +229,7 @@ class UserResource extends Resource
                                     ->email()
                                     ->maxLength(50)
                                     ->rule('email')
-                                    //->readOnly()
+                                    // ->readOnly()
                                     ->unique(table: User::class, ignoreRecord: true, modifyRuleUsing: fn (Unique $rule): Unique => $rule->withoutTrashed())
                                     ->dehydrated()
                                     ->validationMessages([
@@ -284,6 +282,7 @@ class UserResource extends Resource
                                             $fail(__('ui.role_not_allowed'));
                                         }
                                     })
+                                    ->getOptionLabelFromRecordUsing(fn (Role $record): string => RoleResource::roleLabel($record->name))
                                     ->multiple()
                                     ->preload()
                                     ->searchable()
@@ -301,7 +300,7 @@ class UserResource extends Resource
                             ])->columns(2),
                         Forms\Components\Fieldset::make(__('ui.password'))
                             ->hidden()
-                            //->hiddenOn(['edit', 'view'])
+                            // ->hiddenOn(['edit', 'view'])
                             ->schema([
                                 Forms\Components\TextInput::make('password')
                                     ->label(__('ui.password'))
@@ -396,6 +395,7 @@ class UserResource extends Resource
                     ->searchable(),
                 Tables\Columns\TextColumn::make('roles.name')
                     ->label(__('ui.roles'))
+                    ->formatStateUsing(fn (string $state): string => RoleResource::roleLabel($state))
                     ->badge()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('is_manager')
@@ -403,13 +403,13 @@ class UserResource extends Resource
                     ->label(__('ui.is_manager'))
                     ->badge()
                     ->sortable(),
-//                Tables\Columns\TextColumn::make('staffs_count')
-//                    ->label(__('ui.staffs_count'))
-//                    ->counts('staffs')
-//                    ->badge()
-//                    ->color('info')
-//                    //->alignCenter()
-//                    ->sortable(),
+                //                Tables\Columns\TextColumn::make('staffs_count')
+                //                    ->label(__('ui.staffs_count'))
+                //                    ->counts('staffs')
+                //                    ->badge()
+                //                    ->color('info')
+                //                    //->alignCenter()
+                //                    ->sortable(),
                 Tables\Columns\TextColumn::make('status')
                     ->label(__('ui.status'))
                     ->badge()
@@ -452,18 +452,19 @@ class UserResource extends Resource
                     ->options(ManagerStatusEnum::class),
                 Tables\Filters\SelectFilter::make('roles.name')
                     ->label(__('ui.roles'))
-                    ->relationship('roles', 'name'),
-                    Tables\Filters\SelectFilter::make('employee_id')
-                        ->hidden()
-                        ->label(__('ui.employee'))
-                        ->options(function () {
-                            return DB::connection('sqlsrv')
-                                ->table('dbo.personnel_employee')
-                                //->select('id', DB::raw("first_name + ' ' + last_name as full_name"))
-                                ->pluck('first_name', 'id')
-                                ->toArray();
-                        })
-                        ->searchable(),
+                    ->relationship('roles', 'name')
+                    ->getOptionLabelFromRecordUsing(fn (Role $record): string => RoleResource::roleLabel($record->name)),
+                Tables\Filters\SelectFilter::make('employee_id')
+                    ->hidden()
+                    ->label(__('ui.employee'))
+                    ->options(function () {
+                        return DB::connection('sqlsrv')
+                            ->table('dbo.personnel_employee')
+                            // ->select('id', DB::raw("first_name + ' ' + last_name as full_name"))
+                            ->pluck('first_name', 'id')
+                            ->toArray();
+                    })
+                    ->searchable(),
             ])
             ->actions([
                 Tables\Actions\ActionGroup::make([
@@ -484,7 +485,7 @@ class UserResource extends Resource
     public static function getRelations(): array
     {
         return [
-            //RelationManagers\StaffsRelationManager::class,
+            // RelationManagers\StaffsRelationManager::class,
         ];
     }
 
