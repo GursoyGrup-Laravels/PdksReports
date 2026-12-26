@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\AnnouncementStatusEnum;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -29,6 +30,22 @@ class Announcement extends Model
     public function readers(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'announcement_reads')->withPivot('read_at');
+    }
+
+    /**
+     * Panele girebildiği hâlde duyuruyu henüz kapatmamış kullanıcılar; erişimi kapalı olanlar beklenmez.
+     *
+     * @return Collection<int, User>
+     */
+    public function nonReaders(): Collection
+    {
+        return User::query()
+            ->with('employee')
+            ->whereNotIn('id', $this->readers()->select('users.id'))
+            ->orderBy('name')
+            ->get()
+            ->filter(fn (User $user): bool => $user->panelAccess()->allowsLogin())
+            ->values();
     }
 
     public function createdBy(): BelongsTo
