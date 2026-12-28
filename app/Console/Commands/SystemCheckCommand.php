@@ -13,6 +13,7 @@ class SystemCheckCommand extends Command
 
     public function handle(): int
     {
+        SystemHealth::tryMail();
         SystemHealth::run();
 
         foreach (SystemHealth::statuses() as $status) {

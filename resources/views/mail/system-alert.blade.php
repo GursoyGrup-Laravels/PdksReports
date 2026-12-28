@@ -64,7 +64,7 @@
                                         @if (count($statuses) > 1)
                                             <p style="margin: 0 0 8px; font-size: 16px;"><strong>{{ $status['broken'] ? $status['check']->problem() : $status['check']->fixed() }}</strong></p>
                                         @endif
-                                        @if ($status['check'] !== \App\Enums\SystemCheckEnum::ExportQueue)
+                                        @if (! in_array($status['check'], [\App\Enums\SystemCheckEnum::ExportQueue, \App\Enums\SystemCheckEnum::Disk], true))
                                             <p style="margin: 0 0 8px;"><strong>{{ __('ui.system_mail_last_success') }}:</strong> {{ $status['last_success_at']?->translatedFormat('d F Y H:i') ?? __('ui.system_mail_never') }}</p>
                                         @endif
                                         @if ($status['broken'])

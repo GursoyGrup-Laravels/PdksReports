@@ -6,6 +6,7 @@ use App\Enums\PanelAccessEnum;
 use App\Enums\SystemCheckEnum;
 use App\Models\User;
 use App\Notifications\SystemAlert;
+use Filament\Notifications\Notification as PanelNotification;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Client\ConnectionException;
@@ -14,19 +15,28 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Number;
 use Illuminate\Support\Str;
+use Symfony\Component\Mailer\Transport\Smtp\SmtpTransport;
+use Symfony\Component\Mailer\Transport\Smtp\Stream\SocketStream;
 
 /**
  * Otomatik işlerin çalışıp çalışmadığını izler ve durduğunda haber verir. Yan iştir: kendi hatası
  * izlediği işi hiçbir zaman durdurmaz.
  *
- * @phpstan-type Status array{check: SystemCheckEnum, broken: bool, last_success_at: ?Carbon, reason: ?string, advice: ?string}
+ * @phpstan-type Status array{check: SystemCheckEnum, broken: bool, state: string, percent: ?int, last_success_at: ?Carbon, reason: ?string, advice: ?string}
  */
 class SystemHealth
 {
     public const PERMISSION = 'receive_system_alerts';
 
     public const REMIND_AFTER_HOURS = 24;
+
+    /**
+     * Disk dolduğunda veritabanı ve panel durur; yer açmaya vakit kalsın diye erken haber verilir.
+     */
+    public const DISK_ALERT_PERCENT = 90;
 
     /**
      * Çalışan bir iş bu süre bitmediyse kuyruk servisi yarıda kalmış sayılır; en uzun iş 25 dakikadır.
@@ -66,48 +76,107 @@ class SystemHealth
     public static function statuses(): Collection
     {
         $now = now();
+        $checks = array_values(array_filter(SystemCheckEnum::cases(), fn (SystemCheckEnum $check): bool => $check->applies()));
 
         DB::table('system_checks')->insertOrIgnore(array_map(
             fn (SystemCheckEnum $check): array => ['name' => $check->value, 'created_at' => $now],
-            SystemCheckEnum::cases(),
+            $checks,
         ));
         $rows = DB::table('system_checks')->get()->keyBy('name');
 
-        return collect(SystemCheckEnum::cases())->map(fn (SystemCheckEnum $check): array => $check === SystemCheckEnum::ExportQueue
-            ? static::queueStatus($check)
-            : static::jobStatus($check, $rows->get($check->value)));
+        return collect($checks)->map(fn (SystemCheckEnum $check): array => match ($check) {
+            SystemCheckEnum::ExportQueue => static::queueStatus($check),
+            SystemCheckEnum::Disk => static::diskStatus((float) @disk_total_space(base_path()), (float) @disk_free_space(base_path())),
+            default => static::jobStatus($check, $rows->get($check->value)),
+        });
+    }
+
+    public static function lastCheckedAt(): ?Carbon
+    {
+        $time = Cache::get(self::RAN_KEY);
+
+        return is_int($time) ? Carbon::createFromTimestamp($time, config('app.timezone')) : null;
     }
 
     /**
-     * Durumu denetler, gereken mailleri gönderir. Mail gönderilemezse uyarı verilmiş sayılmaz, sonraki turda yeniden denenir.
+     * E-posta sunucusuna bağlanıp giriş yapar, mail göndermez. Yanıtı bekleyebildiği için yalnızca zamanlanmış komuttan çağrılır.
+     */
+    public static function tryMail(): void
+    {
+        if (! SystemCheckEnum::Mail->applies()) {
+            return;
+        }
+
+        try {
+            $transport = Mail::mailer()->getSymfonyTransport();
+
+            if (! $transport instanceof SmtpTransport) {
+                return;
+            }
+
+            if (($stream = $transport->getStream()) instanceof SocketStream) {
+                $stream->setTimeout(10);
+            }
+
+            $transport->start();
+            $transport->stop();
+            static::succeeded(SystemCheckEnum::Mail);
+        } catch (\Throwable $e) {
+            // Hata metninde hesap adı geçebilir, yalnızca türü yazılır
+            static::failed(SystemCheckEnum::Mail, __(Str::contains($e->getMessage(), 'authenticat', true) ? 'ui.system_reason_mail_login' : 'ui.system_reason_mail'));
+        }
+    }
+
+    /**
+     * Durumu denetler; duran ve düzelen iş için panel bildirimi ve mail gönderir. İkisi ayrı izlenir: gidemeyen mail
+     * sonraki turda yeniden denenirken panel bildirimi tekrarlanmaz.
      */
     public static function run(): void
     {
-        Cache::put(self::RAN_KEY, true, now()->addMinutes(12));
+        Cache::put(self::RAN_KEY, now()->getTimestamp(), now()->addMinutes(12));
 
         Cache::lock('system_check', 240)->get(function (): void {
-            $alertedAt = DB::table('system_checks')->pluck('alerted_at', 'name');
-            $remindBefore = now()->subHours(self::REMIND_AFTER_HOURS);
+            $statuses = static::statuses();
+            static::tell('belled_at', $statuses, fn (SystemAlert $alert): bool => static::ring($alert));
 
-            $groups = static::statuses()->groupBy(function (array $status) use ($alertedAt, $remindBefore): string {
-                $alerted = $alertedAt->get($status['check']->value);
+            if ($statuses->contains(fn (array $status): bool => $status['check'] === SystemCheckEnum::Mail && $status['broken'])) {
+                // Mail gidemez; düzeldiği maille bildirilsin diye haber verilmiş sayılır
+                DB::table('system_checks')->where('name', SystemCheckEnum::Mail->value)->whereNull('alerted_at')->update(['alerted_at' => now()]);
 
-                return match (true) {
-                    $status['broken'] && $alerted === null => SystemAlert::BROKEN,
-                    $status['broken'] && Carbon::parse($alerted)->lte($remindBefore) => SystemAlert::REMINDER,
-                    ! $status['broken'] && $alerted !== null => SystemAlert::FIXED,
-                    default => '',
-                };
-            })->forget('');
-
-            foreach ($groups as $kind => $statuses) {
-                if (static::send(new SystemAlert($kind, $statuses->values()->all()))) {
-                    DB::table('system_checks')
-                        ->whereIn('name', $statuses->map(fn (array $status): string => $status['check']->value))
-                        ->update(['alerted_at' => $kind === SystemAlert::FIXED ? null : now()]);
-                }
+                return;
             }
+
+            static::tell('alerted_at', $statuses, fn (SystemAlert $alert): bool => static::send($alert));
         });
+    }
+
+    /**
+     * @param  Collection<int, Status>  $statuses
+     * @param  \Closure(SystemAlert): bool  $deliver
+     */
+    private static function tell(string $column, Collection $statuses, \Closure $deliver): void
+    {
+        $toldAt = DB::table('system_checks')->pluck($column, 'name');
+        $remindBefore = now()->subHours(self::REMIND_AFTER_HOURS);
+
+        $groups = $statuses->groupBy(function (array $status) use ($toldAt, $remindBefore): string {
+            $told = $toldAt->get($status['check']->value);
+
+            return match (true) {
+                $status['broken'] && $told === null => SystemAlert::BROKEN,
+                $status['broken'] && Carbon::parse($told)->lte($remindBefore) => SystemAlert::REMINDER,
+                ! $status['broken'] && $told !== null => SystemAlert::FIXED,
+                default => '',
+            };
+        })->forget('');
+
+        foreach ($groups as $kind => $group) {
+            if ($deliver(new SystemAlert($kind, $group->values()->all()))) {
+                DB::table('system_checks')
+                    ->whereIn('name', $group->map(fn (array $status): string => $status['check']->value))
+                    ->update([$column => $kind === SystemAlert::FIXED ? null : now()]);
+            }
+        }
     }
 
     /**
@@ -116,7 +185,7 @@ class SystemHealth
     public static function runIfSchedulerStopped(): void
     {
         rescue(function (): void {
-            if (Cache::add(self::RAN_KEY, true, now()->addMinutes(12))) {
+            if (Cache::add(self::RAN_KEY, now()->getTimestamp(), now()->addMinutes(12))) {
                 app()->terminating(fn () => rescue(fn () => static::run()));
             }
         });
@@ -139,6 +208,26 @@ class SystemHealth
         $chosen = $active(fn (Builder $query): Builder => $query->whereHas('permissions', fn (Builder $query): Builder => $query->where('name', self::PERMISSION)));
 
         return $chosen->isNotEmpty() ? $chosen : $active(fn (Builder $query): Builder => $query->where('name', 'super_admin'));
+    }
+
+    /**
+     * Filament panel bildirimini kuyruğa atar; duran kuyruğun kendisi olabileceği için burada hemen yazılır.
+     */
+    private static function ring(SystemAlert $alert): bool
+    {
+        $isFixed = $alert->kind === SystemAlert::FIXED;
+        $body = collect($alert->statuses)
+            ->map(fn (array $status): string => $isFixed ? $status['check']->fixed() : trim("{$status['reason']} {$status['advice']}"))
+            ->map(fn (string $line): string => e($line))
+            ->implode('<br>');
+        $notification = PanelNotification::make()->title($alert->subject())->body($body)->status($isFixed ? 'success' : 'danger');
+        $recipients = static::recipients();
+
+        foreach ($recipients as $user) {
+            $user->notifyNow($notification->toDatabase());
+        }
+
+        return $recipients->isNotEmpty();
     }
 
     private static function send(SystemAlert $alert): bool
@@ -185,11 +274,14 @@ class SystemHealth
         return [
             'check' => $check,
             'broken' => $broken,
+            'state' => $success?->diffForHumans() ?? __($broken ? 'ui.system_mail_never' : 'ui.system_status_no_record'),
+            'percent' => null,
             'last_success_at' => $success,
             'reason' => $broken ? ($isTrying ? $row->last_error : __('ui.system_reason_not_running')) : null,
             'advice' => match (true) {
                 ! $broken => null,
                 ! $isTrying => __('ui.system_advice_scheduler'),
+                $check === SystemCheckEnum::Mail => __('ui.system_advice_mail'),
                 $check->readsFromPdks() => __('ui.system_advice_pdks'),
                 default => __('ui.system_advice_developer'),
             },
@@ -219,9 +311,31 @@ class SystemHealth
         return [
             'check' => $check,
             'broken' => $waiting > 0,
+            'state' => __($waiting ? 'ui.system_status_queue_stuck' : 'ui.system_status_queue_ok'),
+            'percent' => null,
             'last_success_at' => null,
             'reason' => $waiting ? __('ui.system_reason_queue', ['count' => $waiting, 'minutes' => $minutes]) : null,
             'advice' => $waiting ? __('ui.system_advice_queue') : null,
+        ];
+    }
+
+    /**
+     * @return Status
+     */
+    public static function diskStatus(float $total, float $free): array
+    {
+        $percent = $total > 0 ? (int) round(($total - $free) * 100 / $total) : null;
+        $broken = $percent >= self::DISK_ALERT_PERCENT;
+        $values = ['percent' => $percent, 'free' => Number::format($free / 1024 ** 3, maxPrecision: 1)];
+
+        return [
+            'check' => SystemCheckEnum::Disk,
+            'broken' => $broken,
+            'state' => $percent === null ? __('ui.system_status_disk_unknown') : __('ui.system_status_disk', $values),
+            'percent' => $percent,
+            'last_success_at' => null,
+            'reason' => $broken ? __('ui.system_reason_disk', $values) : null,
+            'advice' => $broken ? __('ui.system_advice_disk') : null,
         ];
     }
 

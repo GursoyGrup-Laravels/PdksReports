@@ -10,6 +10,7 @@ use App\Notifications\SystemAlert;
 use App\Services\SyncLock;
 use App\Services\SystemHealth;
 use Filament\Facades\Filament;
+use Filament\Notifications\DatabaseNotification;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
@@ -228,6 +229,74 @@ class SystemHealthTest extends TestCase
         $this->actingAs($this->watcher)->get('/')->assertOk();
 
         $this->assertCount(1, $this->subjects($this->watcher));
+    }
+
+    public function test_the_panel_bell_rings_once_and_without_the_queue(): void
+    {
+        config(['queue.default' => 'database']);
+        $this->travel(21)->minutes();
+        SystemHealth::run();
+        SystemHealth::run();
+        Notification::assertSentToTimes($this->watcher, DatabaseNotification::class, 1);
+        $this->assertSame(0, DB::table('jobs')->count());
+
+        SystemHealth::succeeded(SystemCheckEnum::Reports);
+        SystemHealth::run();
+        $this->assertSame(
+            ['PDKS UYARI: Kart okutmaları güncellenmiyor', 'PDKS DÜZELDİ: Kart okutmaları yeniden güncelleniyor'],
+            Notification::sent($this->watcher, DatabaseNotification::class)->map(fn (DatabaseNotification $bell): string => $bell->data['title'])->all(),
+        );
+    }
+
+    public function test_an_unreachable_mail_server_is_told_in_the_panel_and_by_mail_once_it_works(): void
+    {
+        config(['mail.default' => 'smtp', 'mail.mailers.smtp.host' => '127.0.0.1', 'mail.mailers.smtp.port' => 1, 'mail.mailers.smtp.username' => 'gizli@example.com']);
+        $this->travel(16)->minutes();
+        SystemHealth::tryMail();
+        SystemHealth::run();
+        SystemHealth::run();
+
+        Notification::assertSentToTimes($this->watcher, DatabaseNotification::class, 1);
+        Notification::assertSentToTimes($this->watcher, SystemAlert::class, 0);
+        $this->assertSame('E-posta sunucusuna bağlanılamadı.', DB::table('system_checks')->where('name', 'mail')->value('last_error'));
+
+        SystemHealth::succeeded(SystemCheckEnum::Mail);
+        SystemHealth::run();
+        $this->assertSame(['PDKS DÜZELDİ: Panel yeniden e-posta gönderebiliyor'], $this->subjects($this->watcher));
+    }
+
+    public function test_mail_is_not_watched_where_it_is_not_used(): void
+    {
+        $this->assertFalse(SystemHealth::statuses()->contains(fn (array $status): bool => $status['check'] === SystemCheckEnum::Mail));
+    }
+
+    public function test_a_disk_that_is_nearly_full_is_a_problem(): void
+    {
+        $gigabyte = 1024 ** 3;
+
+        $fine = SystemHealth::diskStatus(100 * $gigabyte, 11 * $gigabyte);
+        $this->assertSame([false, 89, '%89 dolu, 11 GB boş'], [$fine['broken'], $fine['percent'], $fine['state']]);
+
+        $full = SystemHealth::diskStatus(100 * $gigabyte, 10 * $gigabyte);
+        $this->assertTrue($full['broken']);
+        $this->assertStringContainsString('10 GB', $full['reason']);
+
+        $this->assertSame([false, null], [SystemHealth::diskStatus(0, 0)['broken'], SystemHealth::diskStatus(0, 0)['percent']]);
+    }
+
+    public function test_the_card_names_those_who_will_be_told(): void
+    {
+        $this->user('kapali@example.com', 'Sistem Uyarıları', ['status' => 100]);
+        $this->actingAs($admin = $this->user('sa@example.com', 'super_admin'));
+
+        Livewire::test(SystemStatus::class)
+            ->assertSee(__('ui.system_recipients'))
+            ->assertSee($this->watcher->name)
+            ->assertDontSee('kapali@example.com')
+            ->assertDontSee($admin->name);
+
+        $this->watcher->forceFill(['status' => 100])->save();
+        Livewire::test(SystemStatus::class)->assertSee($admin->name)->assertDontSee($this->watcher->name);
     }
 
     public function test_the_card_is_only_for_those_who_receive_alerts_and_shows_the_problem(): void
