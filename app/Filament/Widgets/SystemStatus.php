@@ -30,6 +30,9 @@ class SystemStatus extends Widget
     {
         $statuses = rescue(fn () => SystemHealth::statuses(), collect());
 
-        return ['statuses' => $statuses, 'broken' => $statuses->where('broken', true)];
+        return ['statuses' => $statuses, 'broken' => $statuses->where('broken', true),
+            'checkedAt' => rescue(fn () => SystemHealth::lastCheckedAt()),
+            'recipients' => rescue(fn () => SystemHealth::recipients()->sortBy('name')->values(), collect()),
+        ];
     }
 }

@@ -12,6 +12,16 @@ enum SystemCheckEnum: string
     case RecentReports = 'recent_reports';
     case ExportQueue = 'export_queue';
     case ExportPrune = 'export_prune';
+    case Mail = 'mail';
+    case Disk = 'disk';
+
+    /**
+     * Yalnızca bu kurulumda kullanılan şey izlenir.
+     */
+    public function applies(): bool
+    {
+        return $this !== self::Mail || config('mail.default') === 'smtp';
+    }
 
     public function label(): string
     {
@@ -31,6 +41,8 @@ enum SystemCheckEnum: string
             self::RecentReports => 'heroicon-o-calendar-days',
             self::ExportQueue => 'heroicon-o-table-cells',
             self::ExportPrune => 'heroicon-o-archive-box',
+            self::Mail => 'heroicon-o-envelope',
+            self::Disk => 'heroicon-o-server',
         };
     }
 
@@ -57,7 +69,8 @@ enum SystemCheckEnum: string
         return match ($this) {
             self::Reports => 20,
             self::Employees => 45,
-            self::ExportQueue => 10,
+            self::Mail => 15,
+            self::ExportQueue, self::Disk => 10,
             self::RecentReports, self::ExportPrune => 26 * 60,
         };
     }
