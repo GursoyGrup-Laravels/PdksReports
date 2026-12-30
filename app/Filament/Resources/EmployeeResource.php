@@ -4,23 +4,26 @@ namespace App\Filament\Resources;
 
 use App\Enums\BooleanStatusEnum;
 use App\Enums\ManagerStatusEnum;
+use App\Filament\Actions\ExportGuard;
+use App\Filament\Exports\EmployeeExporter;
 use App\Filament\Resources\EmployeeResource\Pages;
 use App\Filament\Resources\EmployeeResource\RelationManagers;
+use App\Jobs\PrepareSortedCsvExport;
 use App\Models\Employee;
 use App\Models\Manager;
 use App\Models\Scopes\AuthorizedEmployeeScope;
-use App\Models\Scopes\UserAccess;
-use App\Models\Staff;
 use App\Models\Scopes\TurkishSearch;
-use Filament\Forms;
+use App\Models\Scopes\UserAccess;
+use App\Services\TcNoCheck;
+use Filament\Actions\Exports\Enums\ExportFormat;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Support\Enums\FontWeight;
 use Filament\Tables;
+use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class EmployeeResource extends Resource
 {
@@ -62,26 +65,26 @@ class EmployeeResource extends Resource
         ]);
     }
 
-//    public static function getNavigationBadge(): ?string
-//    {
-//        $hasPermission = auth()->user()->hasRole('super_admin') || auth()->user()->can('view_all_employees');
-//
-//        if ($hasPermission) {
-//            $count = Employee::count();
-//            return $count > 0 ? (string)$count : null;
-//        } else {
-//            $manager = \App\Models\Manager::where('employee_id', auth()->user()->employee_id)->first();
-//            if (! $manager) {
-//                return null;
-//            } else {
-//                $employeeIds = \App\Models\Staff::where('manager_id', $manager->id)->pluck('employee_id');
-//                $count = Employee::whereIn('id', $employeeIds)
-//                    ->where('status', ManagerStatusEnum::ACTIVE)
-//                    ->count();
-//                return $count > 0 ? (string)$count : null;
-//            }
-//        }
-//    }
+    //    public static function getNavigationBadge(): ?string
+    //    {
+    //        $hasPermission = auth()->user()->hasRole('super_admin') || auth()->user()->can('view_all_employees');
+    //
+    //        if ($hasPermission) {
+    //            $count = Employee::count();
+    //            return $count > 0 ? (string)$count : null;
+    //        } else {
+    //            $manager = \App\Models\Manager::where('employee_id', auth()->user()->employee_id)->first();
+    //            if (! $manager) {
+    //                return null;
+    //            } else {
+    //                $employeeIds = \App\Models\Staff::where('manager_id', $manager->id)->pluck('employee_id');
+    //                $count = Employee::whereIn('id', $employeeIds)
+    //                    ->where('status', ManagerStatusEnum::ACTIVE)
+    //                    ->count();
+    //                return $count > 0 ? (string)$count : null;
+    //            }
+    //        }
+    //    }
 
     protected static ?int $navigationSort = 100;
 
@@ -93,9 +96,18 @@ class EmployeeResource extends Resource
             ]);
     }
 
+    /**
+     * TC kontrolünü ve personel listesinin Excel çıktısını yalnızca bu izin açar.
+     */
+    public static function canExport(): bool
+    {
+        return auth()->user()->hasRole('super_admin') || auth()->user()->can('export_employees');
+    }
+
     public static function table(Table $table): Table
     {
         return $table
+            ->poll(fn (): ?string => ExportGuard::pollingInterval())
             ->defaultSort('first_name')
             ->paginated([5, 10, 25, 50])
             ->columns([
@@ -110,12 +122,17 @@ class EmployeeResource extends Resource
                     ->searchable()
                     ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('full_name')
-                        ->label(__('ui.full_name'))
-                        ->weight(FontWeight::SemiBold)
-                        ->sortable(query: fn(Builder $query, string $direction): Builder =>
-                            $query->orderBy('first_name', $direction)->orderBy('last_name', $direction)
-                        )
-                        ->searchable(query: TurkishSearch::in('first_name', 'last_name')),
+                    ->label(__('ui.full_name'))
+                    ->weight(FontWeight::SemiBold)
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderBy('first_name', $direction)->orderBy('last_name', $direction)
+                    )
+                    ->searchable(query: TurkishSearch::in('first_name', 'last_name')),
+                Tables\Columns\TextColumn::make('tc_note')
+                    ->label(__('ui.tc_note'))
+                    ->state(fn (Employee $record): ?string => app(TcNoCheck::class)->describe($record, auth()->user()))
+                    ->visible(fn (HasTable $livewire): bool => static::canExport() && filled($livewire->getTableFilterState('tc_issue')['value'] ?? null))
+                    ->color('danger')
+                    ->wrap(),
                 Tables\Columns\TextColumn::make('department.display_name')
                     ->label(__('ui.department'))
                     ->toggleable(),
@@ -136,10 +153,10 @@ class EmployeeResource extends Resource
                     ->label(__('ui.has_manager'))
                     ->badge()
                     ->toggleable(isToggledHiddenByDefault: true),
-//                Tables\Columns\TextColumn::make('is_mailable')
-//                    ->label(__('ui.is_mailable'))
-//                    ->badge()
-//                    ->toggleable(isToggledHiddenByDefault: true),
+                //                Tables\Columns\TextColumn::make('is_mailable')
+                //                    ->label(__('ui.is_mailable'))
+                //                    ->badge()
+                //                    ->toggleable(isToggledHiddenByDefault: true),
 
             ])
             ->filters([
@@ -151,6 +168,23 @@ class EmployeeResource extends Resource
                 Tables\Filters\SelectFilter::make('is_staff')
                     ->label(__('ui.has_manager'))
                     ->options(BooleanStatusEnum::class),
+                Tables\Filters\SelectFilter::make('tc_issue')
+                    ->label(__('ui.tc_check'))
+                    ->options(TcNoCheck::options())
+                    ->query(fn (Builder $query, array $data): Builder => TcNoCheck::filter($query, $data['value'] ?? null))
+                    ->visible(fn (): bool => static::canExport()),
+            ])
+            ->headerActions([
+                ExportGuard::apply(Tables\Actions\ExportAction::make()
+                    ->formats([ExportFormat::Xlsx])
+                    ->exporter(EmployeeExporter::class)
+                    ->job(PrepareSortedCsvExport::class)
+                    ->chunkSize(1000)
+                    ->modifyQueryUsing(fn (Builder $query): Builder => $query->reorder()->orderBy('first_name')->orderBy('last_name')->orderBy('employees.id'))
+                    ->label(__('ui.export'))
+                    ->modalHeading(__('ui.export_employees'))
+                    ->icon('heroicon-o-arrow-down-tray')
+                    ->visible(fn (): bool => static::canExport())),
             ])
             ->actions([
                 Tables\Actions\ViewAction::make(),

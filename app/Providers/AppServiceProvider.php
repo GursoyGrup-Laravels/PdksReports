@@ -9,6 +9,7 @@ use App\Jobs\CreateXlsxFileOnce;
 use App\Models\User;
 use App\Policies\ExportPolicy;
 use App\Services\PasswordLinkService;
+use App\Services\TcNoCheck;
 use App\Services\UserActivityService;
 use BezhanSalleh\FilamentLanguageSwitch\LanguageSwitch;
 use Filament\Actions\Exports\Downloaders\CsvDownloader;
@@ -40,6 +41,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(CsvDownloader::class, RetainedCsvDownloader::class);
         $this->app->bind(ExportCompletion::class, CompleteExportWhenFilesReady::class);
         $this->app->bind(CreateXlsxFile::class, CreateXlsxFileOnce::class);
+        $this->app->scoped(TcNoCheck::class);
     }
 
     /**
