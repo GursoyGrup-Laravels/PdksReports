@@ -9,6 +9,7 @@ use App\Models\Employee;
 use App\Models\Report;
 use App\Models\User;
 use App\Services\SyncLock;
+use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -53,6 +54,14 @@ class ManualSyncTest extends TestCase
         $migration->up();
 
         $this->assertTrue(Role::findByName('super_admin')->hasPermissionTo('import_reports'));
+    }
+
+    public function test_buttons_explain_what_they_do(): void
+    {
+        $this->actingAs($this->user);
+
+        Livewire::test(ListEmployees::class)->assertActionExists('syncEmployees', fn (Action $action): bool => $action->getTooltip() === __('ui.sync_employees_hint'));
+        Livewire::test(ListReports::class)->assertActionExists('syncReports', fn (Action $action): bool => $action->getTooltip() === __('ui.sync_reports_hint'));
     }
 
     public function test_buttons_are_visible_only_with_permission(): void
