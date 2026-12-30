@@ -13,12 +13,12 @@ class SyncActions
 {
     public static function employees(): Action
     {
-        return static::syncButton('syncEmployees', RunSyncJob::EMPLOYEES, SyncLock::EMPLOYEES, 'sync_employees', __('ui.sync_employees'));
+        return static::syncButton('syncEmployees', RunSyncJob::EMPLOYEES, SyncLock::EMPLOYEES, 'sync_employees', __('ui.sync_employees'), __('ui.sync_employees_hint'));
     }
 
     public static function reports(): Action
     {
-        return static::syncButton('syncReports', RunSyncJob::REPORTS, SyncLock::REPORTS, 'sync_reports', __('ui.sync_reports'));
+        return static::syncButton('syncReports', RunSyncJob::REPORTS, SyncLock::REPORTS, 'sync_reports', __('ui.sync_reports'), __('ui.sync_reports_hint'));
     }
 
     public static function import(): Action
@@ -70,11 +70,12 @@ class SyncActions
             ->action(fn () => RunSyncJob::discardImport(auth()->id()));
     }
 
-    private static function syncButton(string $name, string $task, string $lock, string $permission, string $label): Action
+    private static function syncButton(string $name, string $task, string $lock, string $permission, string $label, string $hint): Action
     {
         return Action::make($name)
             ->label(fn (): string => SyncLock::isRunning($lock) ? __('ui.sync_running') : $label)
             ->icon('heroicon-o-arrow-path')
+            ->tooltip($hint)
             ->visible(fn (): bool => auth()->user()->can($permission))
             ->disabled(fn (): bool => SyncLock::isRunning($lock))
             ->requiresConfirmation()
